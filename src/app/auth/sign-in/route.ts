@@ -1,5 +1,6 @@
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 
 function safeNextPath(value: string) {
   return value.startsWith("/") &&
@@ -10,19 +11,18 @@ function safeNextPath(value: string) {
 }
 
 function normalizeGambianPhone(value: string) {
-  const trimmed = value.trim();
-  const digits = trimmed.replace(/\D/g, "");
+  const normalized = value.replace(/[\s()-]/g, "").trim();
 
-  if (/^\+220[0-9]{7}$/.test(trimmed)) {
-    return trimmed;
+  if (/^\+220[0-9]{7,9}$/.test(normalized)) {
+    return normalized;
   }
 
-  if (/^220[0-9]{7}$/.test(digits)) {
-    return `+${digits}`;
+  if (/^220[0-9]{7,9}$/.test(normalized)) {
+    return `+${normalized}`;
   }
 
-  if (/^[0-9]{7}$/.test(digits)) {
-    return `+220${digits}`;
+  if (/^[0-9]{7,9}$/.test(normalized)) {
+    return `+220${normalized}`;
   }
 
   return null;
@@ -31,16 +31,36 @@ function normalizeGambianPhone(value: string) {
 export async function POST(request: Request) {
   const formData = await request.formData();
   const action = String(formData.get("action") ?? "send-otp");
-  const phone = normalizeGambianPhone(
-    String(formData.get("phone") ?? ""),
-  );
+  const phoneInput = String(formData.get("phone") ?? "");
+  const phone = normalizeGambianPhone(phoneInput);
   const next = safeNextPath(String(formData.get("next") ?? "/"));
   const origin = new URL(request.url).origin;
-  const supabase = await createClient({ allowCookieWrite: true });
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error("Supabase environment variables are missing.");
+  }
+
+  const cookieStore = await cookies();
+  const supabase = createServerClient(supabaseUrl, supabaseKey, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          cookieStore.set(name, value, options);
+        });
+      },
+    },
+  });
 
   if (!phone) {
     return NextResponse.redirect(
-      `${origin}/login?error=invalid_phone`,
+      `${origin}/login?error=invalid_phone&phone=${encodeURIComponent(phoneInput)}`,
     );
   }
 
@@ -48,8 +68,9 @@ export async function POST(request: Request) {
     const { error } = await supabase.auth.signInWithOtp({ phone });
 
     if (error) {
+      console.error(error.message);
       return NextResponse.redirect(
-        `${origin}/login?error=otp_failed`,
+        `${origin}/login?error=otp_failed&message=${encodeURIComponent(error.message)}&phone=${encodeURIComponent(phone)}&next=${encodeURIComponent(next)}`,
       );
     }
 

@@ -1,9 +1,8 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 
 type LoginSearchParams = {
   error?: string;
+  message?: string;
   phone?: string;
   step?: string;
   next?: string;
@@ -26,15 +25,6 @@ async function LoginContent({
 }: {
   searchParams: Promise<LoginSearchParams>;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user) {
-    redirect("/");
-  }
-
   const params = await searchParams;
   const errorMessages: Record<string, string> = {
     invalid_phone: "Enter a valid Gambian phone number beginning with +220.",
@@ -53,13 +43,25 @@ async function LoginContent({
 
         {params.error && (
           <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-            {errorMessages[params.error] ?? "Authentication failed. Please try again."}
+            {params.error === "otp_failed" && params.message
+              ? params.message
+              : errorMessages[params.error] ??
+                "Authentication failed. Please try again."}
           </p>
         )}
 
         {params.step === "verify" ? (
           <form action="/auth/sign-in" method="post" className="mt-6 space-y-4">
-            <input name="phone" type="hidden" value={params.phone ?? ""} />
+            <label className="block text-sm font-medium">
+              Gambian phone number
+              <input
+                name="phone"
+                type="tel"
+                value={params.phone ?? ""}
+                readOnly
+                className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2"
+              />
+            </label>
             <input name="next" type="hidden" value={params.next ?? "/"} />
             <label className="block text-sm font-medium">
               Verification code
@@ -92,7 +94,8 @@ async function LoginContent({
                 inputMode="tel"
                 required
                 autoComplete="tel"
-                placeholder="+220 7xxxxxx"
+                placeholder="+220 87xxxxxxx"
+                defaultValue={params.phone ?? ""}
                 className="mt-2 w-full rounded-lg border border-zinc-300 px-3 py-2"
               />
             </label>
