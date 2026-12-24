@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentLocale } from "@/lib/locale";
 import { translate } from "@/lib/translations";
 import UiTranslator from "./UiTranslator";
+import LanguageToggle from "./LanguageToggle";
 
 export const metadata: Metadata = {
   title: "Gambia Market",
@@ -47,6 +48,7 @@ async function SiteHeader() {
             : translate(locale, "Login")}
         </Link>
         {isAdmin && <Link href="/admin">{translate(locale, "Admin")}</Link>}
+        <LanguageToggle locale={locale} />
       </nav>
     </header>
   );
@@ -99,6 +101,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/listings/new">Post Ad</Link>
                 <Link href="/commission">Commission</Link>
                 <Link href="/login">Login</Link>
+                <LanguageToggle locale="en" />
               </nav>
             </header>
           }
