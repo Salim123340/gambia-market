@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentLocale } from "@/lib/locale";
 
 export const metadata: Metadata = {
   title: "Gambia Market",
@@ -46,6 +47,27 @@ async function SiteHeader() {
   );
 }
 
+async function SiteFooter() {
+  await connection();
+  const locale = await getCurrentLocale();
+
+  return (
+    <footer className="site-footer" dir={locale === "ar" ? "rtl" : "ltr"}>
+      <strong>Buyer safety</strong>
+      <p>
+        In The Gambia, inspect items in person before sending money via Wave or
+        QMoney. Never pay for an item you have not verified.{" "}
+        <Link href="/terms">
+          Read our Terms &amp; Conditions and Safety Guidelines.
+        </Link>{" "}
+        <Link href="/contact">
+          {locale === "ar" ? "تواصل معنا" : "Contact Us"}
+        </Link>
+      </p>
+    </footer>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
@@ -69,16 +91,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <div className="site-content">{children}</div>
 
-        <footer className="site-footer">
-          <strong>Buyer safety</strong>
-          <p>
-            In The Gambia, inspect items in person before sending money via Wave
-            or QMoney. Never pay for an item you have not verified.{" "}
-            <Link href="/terms">Read our Terms &amp; Conditions and Safety Guidelines.</Link>
-            {" "}
-            <Link href="/contact">تواصل معنا</Link>
-          </p>
-        </footer>
+        <Suspense
+          fallback={
+            <footer className="site-footer">
+              <strong>Buyer safety</strong>
+              <p>
+                In The Gambia, inspect items in person before sending money via
+                Wave or QMoney. Never pay for an item you have not verified.{" "}
+                <Link href="/terms">
+                  Read our Terms &amp; Conditions and Safety Guidelines.
+                </Link>{" "}
+                <Link href="/contact">Contact Us</Link>
+              </p>
+            </footer>
+          }
+        >
+          <SiteFooter />
+        </Suspense>
       </body>
     </html>
   );
