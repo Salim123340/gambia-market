@@ -288,8 +288,8 @@ export default function ListingForm({
           type="tel"
           defaultValue="+220"
           required
-          pattern="\+220[0-9]{7}"
-          title="Enter +220 followed by 7 digits"
+          pattern="\+220[0-9]{9}"
+          title="Enter +220 followed by 9 digits"
         />
       </label>
 
