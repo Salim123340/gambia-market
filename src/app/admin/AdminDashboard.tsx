@@ -28,7 +28,7 @@ export type ModerationListing = {
   title: string;
   description: string;
   price_gmd: number;
-  status: "active" | "sold";
+  status: "active" | "sold" | "hidden";
   is_hidden: boolean;
   created_at: string;
   category_name: string;
@@ -104,28 +104,13 @@ export default function AdminDashboard({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [pendingId, setPendingId] = useState("");
-  const [visibilityOverrides, setVisibilityOverrides] = useState<
-    Record<string, boolean>
-  >({});
+ const [localListings, setLocalListings] = useState(listings);
   const locale = useSyncExternalStore(
     subscribeToLocale,
     getLocaleSnapshot,
     getServerLocaleSnapshot,
   );
-
-  const moderationListings = useMemo(
-    () =>
-      listings.map((listing) =>
-        visibilityOverrides[listing.id] === undefined
-          ? listing
-          : {
-              ...listing,
-              is_hidden: visibilityOverrides[listing.id],
-            },
-      ),
-    [listings, visibilityOverrides],
-  );
-
+  const moderationListings = localListings;
   const visibleListings = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return moderationListings.filter((listing) => {
@@ -196,11 +181,17 @@ export default function AdminDashboard({
         throw new Error("Unable to update listing visibility.");
       }
 
-      setVisibilityOverrides((current) => ({
-        ...current,
-        [listingId]: actualIsHidden,
-      }));
-
+      setLocalListings((current) =>
+        current.map((item) =>
+          item.id === listingId
+            ? {
+                ...item,
+                is_hidden: actualIsHidden,
+                status: actualIsHidden ? "hidden" : "active",
+              }
+            : item,
+        ),
+      );
       setSuccess(
         actualIsHidden
           ? locale === "ar"
