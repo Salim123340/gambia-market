@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import {
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -69,6 +73,23 @@ function formatDate(dateString: string) {
   }).format(new Date(dateString));
 }
 
+function subscribeToLocale(callback: () => void) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["lang"],
+  });
+  return () => observer.disconnect();
+}
+
+function getLocaleSnapshot() {
+  return document.documentElement.lang === "ar" ? "ar" : "en";
+}
+
+function getServerLocaleSnapshot() {
+  return "en";
+}
+
 export default function AdminDashboard({
   receipts,
   listings,
@@ -83,10 +104,31 @@ export default function AdminDashboard({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [pendingId, setPendingId] = useState("");
+  const [visibilityOverrides, setVisibilityOverrides] = useState<
+    Record<string, boolean>
+  >({});
+  const locale = useSyncExternalStore(
+    subscribeToLocale,
+    getLocaleSnapshot,
+    getServerLocaleSnapshot,
+  );
+
+  const moderationListings = useMemo(
+    () =>
+      listings.map((listing) =>
+        visibilityOverrides[listing.id] === undefined
+          ? listing
+          : {
+              ...listing,
+              is_hidden: visibilityOverrides[listing.id],
+            },
+      ),
+    [listings, visibilityOverrides],
+  );
 
   const visibleListings = useMemo(() => {
     const keyword = search.trim().toLowerCase();
-    return listings.filter((listing) => {
+    return moderationListings.filter((listing) => {
       const matchesKeyword =
         !keyword ||
         listing.title.toLowerCase().includes(keyword) ||
@@ -100,7 +142,7 @@ export default function AdminDashboard({
 
       return matchesKeyword && matchesFilter;
     });
-  }, [listingFilter, listings, search]);
+  }, [listingFilter, moderationListings, search]);
 
   async function reviewReceipt(
     receiptId: string,
@@ -147,7 +189,19 @@ export default function AdminDashboard({
         .eq("id", listingId);
 
       if (updateError) throw updateError;
-      setSuccess(isHidden ? "Listing hidden." : "Listing restored.");
+      setVisibilityOverrides((current) => ({
+        ...current,
+        [listingId]: isHidden,
+      }));
+      setSuccess(
+        isHidden
+          ? locale === "ar"
+            ? "تم إخفاء الإعلان."
+            : "Listing hidden."
+          : locale === "ar"
+            ? "تمت استعادة الإعلان."
+            : "Listing restored.",
+      );
       router.refresh();
     } catch (caught) {
       setError(getErrorMessage(caught));
@@ -366,7 +420,13 @@ export default function AdminDashboard({
                       toggleListingVisibility(listing.id, !listing.is_hidden)
                     }
                   >
-                    {listing.is_hidden ? "Restore" : "Hide"}
+                    {listing.is_hidden
+                      ? locale === "ar"
+                        ? "إظهار"
+                        : "Reveal"
+                      : locale === "ar"
+                        ? "إخفاء"
+                        : "Hide"}
                   </button>
                   <button
                     type="button"
