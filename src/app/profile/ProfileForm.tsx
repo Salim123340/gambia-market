@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type ProfileFormProps = {
@@ -18,6 +19,7 @@ export default function ProfileForm({
   initialFullName,
   initialLocale,
 }: ProfileFormProps) {
+  const router = useRouter();
   const [fullName, setFullName] = useState(initialFullName);
   const [locale, setLocale] = useState(initialLocale);
   const [error, setError] = useState("");
@@ -42,6 +44,7 @@ export default function ProfileForm({
 
       if (updateError) throw updateError;
       setSuccess("Profile updated.");
+      router.refresh();
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {

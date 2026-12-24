@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentLocale } from "@/lib/locale";
+import UiTranslator from "./UiTranslator";
 
 export const metadata: Metadata = {
   title: "Gambia Market",
@@ -68,10 +69,19 @@ async function SiteFooter() {
   );
 }
 
+async function LanguageTranslator() {
+  await connection();
+  const locale = await getCurrentLocale();
+  return <UiTranslator locale={locale} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
+        <Suspense fallback={null}>
+          <LanguageTranslator />
+        </Suspense>
         <Suspense
           fallback={
             <header className="site-header">
