@@ -22,53 +22,63 @@ function getRelationName(relation: unknown) {
 }
 
 async function HomeContent() {
-  const supabase = await createClient();
-  const [listingsResult, categoriesResult, citiesResult] = await Promise.all([
-    supabase
-      .from("listings")
-      .select(
-        "id,title,price_gmd,images,created_at,category:categories(name),city:cities(name)",
-      )
-      .eq("status", "active")
-      .eq("is_hidden", false)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("categories")
-      .select("id,name")
-      .eq("is_active", true)
-      .order("name"),
-    supabase
-      .from("cities")
-      .select("id,name")
-      .eq("is_active", true)
-      .order("name"),
-  ]);
+  let listings: MarketplaceListing[] = [];
+  let categories: MarketplaceCategory[] = [];
+  let cities: MarketplaceCity[] = [];
 
-  if (listingsResult.error) {
-    throw new Error(`Unable to load listings: ${listingsResult.error.message}`);
-  }
-  if (categoriesResult.error) {
-    throw new Error(
-      `Unable to load categories: ${categoriesResult.error.message}`,
+  try {
+    const supabase = await createClient();
+    const [listingsResult, categoriesResult, citiesResult] = await Promise.all([
+      supabase
+        .from("listings")
+        .select(
+          "id,title,price_gmd,images,created_at,category:categories(name),city:cities(name)",
+        )
+        .eq("status", "active")
+        .eq("is_hidden", false)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("categories")
+        .select("id,name")
+        .eq("is_active", true)
+        .order("name"),
+      supabase
+        .from("cities")
+        .select("id,name")
+        .eq("is_active", true)
+        .order("name"),
+    ]);
+
+    if (listingsResult.error) {
+      throw new Error(
+        `Unable to load listings: ${listingsResult.error.message}`,
+      );
+    }
+    if (categoriesResult.error) {
+      throw new Error(
+        `Unable to load categories: ${categoriesResult.error.message}`,
+      );
+    }
+    if (citiesResult.error) {
+      throw new Error(`Unable to load cities: ${citiesResult.error.message}`);
+    }
+
+    listings = (listingsResult.data ?? []).map(
+      (listing) => ({
+        id: listing.id,
+        title: listing.title,
+        price_gmd: Number(listing.price_gmd),
+        images: listing.images ?? [],
+        created_at: listing.created_at,
+        category_name: getRelationName(listing.category) || "Uncategorized",
+        city_name: getRelationName(listing.city) || "Unknown",
+      }),
     );
+    categories = categoriesResult.data ?? [];
+    cities = citiesResult.data ?? [];
+  } catch (error) {
+    console.error("Unable to load the marketplace homepage.", error);
   }
-  if (citiesResult.error) {
-    throw new Error(`Unable to load cities: ${citiesResult.error.message}`);
-  }
-
-  const listings: MarketplaceListing[] = (listingsResult.data ?? []).map(
-    (listing) => ({
-      id: listing.id,
-      title: listing.title,
-      price_gmd: Number(listing.price_gmd),
-      images: listing.images ?? [],
-      created_at: listing.created_at,
-      category_name: getRelationName(listing.category) || "Uncategorized",
-      city_name: getRelationName(listing.city) || "Unknown",
-    }),
-  );
-  const categories: MarketplaceCategory[] = categoriesResult.data ?? [];
-  const cities: MarketplaceCity[] = citiesResult.data ?? [];
 
   return (
     <MarketplaceHome

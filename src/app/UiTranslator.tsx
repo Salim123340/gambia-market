@@ -54,25 +54,7 @@ export default function UiTranslator({ locale }: UiTranslatorProps) {
     root.lang = locale;
     root.dir = locale === "ar" ? "rtl" : "ltr";
 
-    let translating = false;
-    const translateDocument = () => {
-      if (translating) return;
-      translating = true;
-      translateNode(document.body, locale);
-      translating = false;
-    };
-
-    translateDocument();
-    const observer = new MutationObserver(translateDocument);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["placeholder", "aria-label", "title"],
-    });
-
-    return () => observer.disconnect();
+    translateNode(document.body, locale);
   }, [locale]);
 
   return null;
