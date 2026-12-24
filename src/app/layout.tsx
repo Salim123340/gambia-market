@@ -75,6 +75,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             In The Gambia, inspect items in person before sending money via Wave
             or QMoney. Never pay for an item you have not verified.{" "}
             <Link href="/terms">Read our Terms &amp; Conditions and Safety Guidelines.</Link>
+            {" "}
+            <Link href="/contact">تواصل معنا</Link>
           </p>
         </footer>
       </body>
