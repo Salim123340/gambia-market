@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { persistLocalePreference } from "@/lib/locale-preference";
 
 type ProfileFormProps = {
   userId: string;
@@ -18,6 +20,7 @@ export default function ProfileForm({
   initialFullName,
   initialLocale,
 }: ProfileFormProps) {
+  const router = useRouter();
   const [fullName, setFullName] = useState(initialFullName);
   const [locale, setLocale] = useState(initialLocale);
   const [error, setError] = useState("");
@@ -41,7 +44,9 @@ export default function ProfileForm({
         .eq("id", userId);
 
       if (updateError) throw updateError;
+      persistLocalePreference(locale);
       setSuccess("Profile updated.");
+      router.refresh();
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
