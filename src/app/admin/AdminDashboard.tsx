@@ -173,9 +173,9 @@ export default function AdminDashboard({
     }
   }
 
-  async function toggleListingVisibility(
+ async function toggleListingVisibility(
     listingId: string,
-    isHidden: boolean,
+    nextHiddenState: boolean,
   ) {
     setPendingId(listingId);
     setError("");
@@ -183,21 +183,24 @@ export default function AdminDashboard({
 
     try {
       const supabase = createClient();
-      const { data, error: updateError } = await supabase
-        .from("listings")
-        .update({ is_hidden: isHidden })
-        .eq("id", listingId)
-        .select("is_hidden")
-        .single();
+      const { data: actualIsHidden, error: updateError } = await supabase.rpc(
+        "admin_toggle_listing_visibility",
+        {
+          target_listing_id: listingId,
+          new_is_hidden: nextHiddenState,
+        },
+      );
 
       if (updateError) throw updateError;
-      if (!data) throw new Error("Unable to update listing visibility.");
+      if (typeof actualIsHidden !== "boolean") {
+        throw new Error("Unable to update listing visibility.");
+      }
 
-      const actualIsHidden = data.is_hidden;
       setVisibilityOverrides((current) => ({
         ...current,
         [listingId]: actualIsHidden,
       }));
+
       setSuccess(
         actualIsHidden
           ? locale === "ar"
@@ -207,13 +210,12 @@ export default function AdminDashboard({
             ? "تمت استعادة الإعلان."
             : "Listing restored.",
       );
-      router.refresh();
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
       setPendingId("");
     }
-  }
+   }
 
   async function deleteListing(listingId: string) {
     if (!window.confirm("Delete this listing permanently?")) return;
