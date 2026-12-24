@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { LOCALE_COOKIE_NAME, type SiteLocale } from "@/lib/locale-preference";
 
-export type SiteLocale = "en" | "ar";
+export type { SiteLocale } from "@/lib/locale-preference";
 
 export async function getCurrentLocale(): Promise<SiteLocale> {
   try {
@@ -10,6 +12,12 @@ export async function getCurrentLocale(): Promise<SiteLocale> {
     } = await supabase.auth.getUser();
 
     if (!user) return "en";
+
+    const cookieStore = await cookies();
+    const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+    if (cookieLocale === "ar" || cookieLocale === "en") {
+      return cookieLocale;
+    }
 
     const { data: profile } = await supabase
       .from("profiles")

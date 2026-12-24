@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SiteLocale } from "@/lib/locale";
+import { translate } from "@/lib/translations";
 
 const SUPPORT_EMAIL = "support@gambiamarket.com";
 
@@ -26,20 +27,19 @@ export default function ContactActions({ locale }: ContactActionsProps) {
   return (
     <div className="contact-actions">
       <a className="contact-email-link" href={`mailto:${SUPPORT_EMAIL}`}>
-        {locale === "ar" ? "إرسال بريد إلكتروني" : "Send an email"}
+        {translate(locale, "Send an email")}
       </a>
       <button type="button" onClick={copyEmail}>
-        {locale === "ar" ? "نسخ البريد الإلكتروني" : "Copy email address"}
+        {translate(locale, "Copy email address")}
       </button>
       <p className="contact-copy-status" role="status" aria-live="polite">
         {copyStatus === "copied"
-          ? locale === "ar"
-            ? "تم نسخ البريد الإلكتروني."
-            : "Email address copied."
+          ? translate(locale, "Email address copied.")
           : copyStatus === "error"
-            ? locale === "ar"
-              ? "تعذر النسخ تلقائياً. يرجى نسخ البريد يدويًا."
-              : "Automatic copy failed. Please copy the email address manually."
+            ? translate(
+                locale,
+                "Automatic copy failed. Please copy the email address manually.",
+              )
             : ""}
       </p>
     </div>

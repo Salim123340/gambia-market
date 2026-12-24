@@ -230,4 +230,118 @@ export const arabicTranslations: Record<string, string> = {
     "لا تشاركوا كلمات المرور أو الأكواد السرية أو رموز التحقق أو بيانات الحساب الكاملة.",
   "If you do not agree to these terms, do not use Gambia Market to post listings or arrange a sale.":
     "إذا كنت لا توافق على هذه الشروط، فلا تستخدم Gambia Market لإضافة إعلانات أو ترتيب بيع.",
+  "+220 87xxxxxxx": "+220 87xxxxxxx",
+  "A listing may also be removed when it is misleading, fraudulent, unsafe, or otherwise unlawful.":
+    "يمكن أيضاً إزالة الإعلان إذا كان مضللاً أو احتيالياً أو غير آمن أو غير قانوني.",
+  "Admin dashboard tabs": "تبويبات لوحة الإدارة",
+  "Be cautious of pressure to pay quickly, requests to move conversations off-platform, or offers that appear unrealistic.":
+    "احذر الضغط للدفع بسرعة أو طلبات الانتقال خارج المنصة أو العروض غير الواقعية.",
+  "By posting a listing and accepting the seller pledge, you agree to pay the platform commission upon completing a sale made through Gambia Market.":
+    "بنشر إعلان وقبول تعهد البائع، فإنك توافق على دفع عمولة المنصة عند إتمام بيع تم عبر Gambia Market.",
+  "Counterfeit goods or items that impersonate a brand or document.":
+    "سلع مقلدة أو عناصر تنتحل اسم علامة تجارية أو مستنداً.",
+  "Enter +220 followed by 7 digits": "أدخل +220 متبوعاً بـ 7 أرقام",
+  "Gambia Market may review listings, messages, reports, and account activity to protect users and enforce these terms.":
+    "يمكن لـ Gambia Market مراجعة الإعلانات والرسائل والبلاغات ونشاط الحساب لحماية المستخدمين وتنفيذ هذه الشروط.",
+  "Hidden": "مخفي",
+  "Illegal drugs, controlled substances, or prohibited chemicals.":
+    "المخدرات غير القانونية أو المواد الخاضعة للرقابة أو المواد الكيميائية المحظورة.",
+  "Items that infringe another person's intellectual property rights.":
+    "عناصر تنتهك حقوق الملكية الفكرية لشخص آخر.",
+  "Keep records of messages, receipts, and agreed terms. Report suspicious listings or behavior through the platform.":
+    "احتفظ بسجل للرسائل والإيصالات والشروط المتفق عليها. أبلغ عن الإعلانات أو السلوك المشبوه عبر المنصة.",
+  "Listing photos": "صور الإعلان",
+  "Listing:": "الإعلان:",
+  "Loading admin…": "جارٍ تحميل الإدارة…",
+  "Loading profile…": "جارٍ تحميل الملف الشخصي…",
+  "Loading…": "جارٍ التحميل…",
+  "No commission receipts submitted.": "لم يتم إرسال إيصالات عمولة.",
+  "Posted": "تم النشر",
+  "Primary navigation": "التنقل الرئيسي",
+  "QMoney": "QMoney",
+  "Seller:": "البائع:",
+  "Sold": "مباع",
+  "Stolen property or goods obtained through fraud.":
+    "ممتلكات مسروقة أو سلع تم الحصول عليها بالاحتيال.",
+  "Submitted": "تم الإرسال",
+  "Terms sections": "أقسام الشروط",
+  "The applicable commission rate and payment instructions are shown on the commission page. Sellers must provide accurate sale details and proof of payment when requested.":
+    "تظهر نسبة العمولة المعمول بها وتعليمات الدفع في صفحة العمولة. يجب على البائعين تقديم تفاصيل بيع دقيقة وإثبات دفع عند الطلب.",
+  "The default commission is 1.5% of the completed sale price. Upload proof after paying using one of the local methods below.":
+    "العمولة الافتراضية هي 1.5% من سعر البيع المكتمل. ارفع إثبات الدفع بعد الدفع باستخدام إحدى الطرق المحلية أدناه.",
+  "Weapons, ammunition, explosives, or other dangerous devices.":
+    "الأسلحة والذخيرة والمتفجرات أو غيرها من الأجهزة الخطرة.",
+  "We may remove or hide listings, restrict features, warn users, suspend or permanently close accounts, and preserve relevant records when we believe a user has violated the law or these terms. We may take these actions without prior notice where safety, fraud prevention, or legal compliance requires it.":
+    "يمكننا إزالة الإعلانات أو إخفائها أو تقييد الميزات أو تحذير المستخدمين أو تعليق الحسابات أو إغلاقها نهائياً وحفظ السجلات ذات الصلة عندما نعتقد أن مستخدماً خالف القانون أو هذه الشروط. يمكننا اتخاذ هذه الإجراءات دون إشعار مسبق عندما تتطلب السلامة أو منع الاحتيال أو الامتثال القانوني ذلك.",
+  "You may not advertise or arrange the sale of any item that is illegal in The Gambia or that violates these terms. This includes:":
+    "لا يجوز لك الإعلان عن أي سلعة غير قانونية في غامبيا أو مخالفة لهذه الشروط أو ترتيب بيعها. ويتضمن ذلك:",
+  "listing": "إعلان",
+  "shown": "معروض",
+  "submitted": "مرسل",
+  "support@gambiamarket.com": "support@gambiamarket.com",
+  "to submit a commission receipt.": "لإرسال إيصال العمولة.",
+  "·": "·",
+  "· Posted": "· تم النشر",
+  "· Reported by": "· أبلغ عنه",
+  "A marketplace for buyers and sellers in The Gambia":
+    "سوق للمشترين والبائعين في غامبيا",
+  "Automatic copy failed. Please copy the email address manually.":
+    "تعذر النسخ تلقائياً. يرجى نسخ البريد الإلكتروني يدويًا.",
+  "Browse listings to find the report button":
+    "تصفح الإعلانات للوصول إلى زر البلاغ",
+  "Contact the Gambia Market support team for general questions, feedback, and account or usage help.":
+    "تواصل مع فريق دعم Gambia Market للاستفسارات العامة والملاحظات والمساعدة في الحساب أو الاستخدام.",
+  "Contact the Gambia Market support team.":
+    "تواصل مع فريق دعم Gambia Market.",
+  "Contact Us | Gambia Market": "تواصل معنا | Gambia Market",
+  "Copy email address": "نسخ البريد الإلكتروني",
+  "Deleted listing": "إعلان محذوف",
+  "Email address copied.": "تم نسخ البريد الإلكتروني.",
+  "Have a report about a listing?": "هل لديك بلاغ عن إعلان مخالف؟",
+  "Not configured for this deployment.": "غير مهيأ لهذا النشر.",
+  "Official support email": "البريد الإلكتروني الرسمي للدعم",
+  "Send an email": "إرسال بريد إلكتروني",
+  "Terms & Conditions and Safety Guidelines | Gambia Market":
+    "الشروط والأحكام وإرشادات السلامة | Gambia Market",
+  "Terms, commission agreement, prohibited items, and safe trading rules for Gambia Market.":
+    "الشروط واتفاقية العمولة والسلع المحظورة وقواعد التداول الآمن لـ Gambia Market.",
+  "To report a listing, open the listing and use the “Report Ad” button on its page. This sends your report directly to the site's review system.":
+    "للبلاغ عن إعلان، افتح الإعلان واستخدم زر «Report Ad» في صفحته. سيُرسل البلاغ مباشرة إلى نظام المراجعة في الموقع.",
+  "Use this email to contact our support team for questions about the website and our service.":
+    "استخدم هذا البريد للتواصل مع فريق الدعم للاستفسارات حول الموقع والخدمة.",
+  "We are here to help": "نحن هنا لمساعدتك",
+  "Wave": "Wave",
+  "1. Platform Role &amp; Disclaimer": "1. دور المنصة وإخلاء المسؤولية",
+  "Ask a public question or answer another buyer&apos;s question.":
+    "اطرح سؤالاً عاماً أو أجب على سؤال مشتري آخر.",
+  "Check the item&apos;s condition, working status, identity, and documents where relevant.":
+    "تحققوا من حالة السلعة وآلية عملها وهويتها ومستنداتها عند الحاجة.",
+  "Items that infringe another person&apos;s intellectual property rights.":
+    "عناصر تنتهك حقوق الملكية الفكرية لشخص آخر.",
+  "Listings, descriptions, prices, photos, and seller claims are supplied by users. The platform does not verify every listing or guarantee an item&apos;s condition, authenticity, legality, ownership, or availability.":
+    "الإعلانات والوصف والأسعار والصور وادعاءات البائعين يضيفها المستخدمون. لا تتحقق المنصة من كل إعلان ولا تضمن حالة السلعة أو أصالتها أو شرعيتها أو ملكيتها أو توفرها.",
+  "Read our Terms &amp; Conditions and Safety Guidelines.":
+    "اقرأ الشروط والأحكام وإرشادات السلامة.",
+  "Terms &amp; Conditions": "الشروط والأحكام",
+  "Terms &amp; Conditions and Safety Guidelines":
+    "الشروط والأحكام وإرشادات السلامة",
+  "Users are responsible for keeping their account and listings accurate and compliant. Moderation decisions may be reviewed where appropriate, but the platform may act promptly to reduce risk.":
+    "يتحمل المستخدمون مسؤولية إبقاء حساباتهم وإعلاناتهم دقيقة ومتوافقة. يمكن مراجعة قرارات الإشراف عند الحاجة، لكن المنصة قد تتصرف بسرعة لتقليل المخاطر.",
 };
+
+export const englishTranslations: Record<string, string> =
+  Object.fromEntries(
+    Object.keys(arabicTranslations).map((key) => [key, key]),
+  );
+
+export const translations = {
+  en: englishTranslations,
+  ar: arabicTranslations,
+} as const;
+
+export function translate(
+  locale: "en" | "ar",
+  key: string,
+): string {
+  return translations[locale][key] ?? key;
+}
