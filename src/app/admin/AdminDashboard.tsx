@@ -183,18 +183,23 @@ export default function AdminDashboard({
 
     try {
       const supabase = createClient();
-      const { error: updateError } = await supabase
+      const { data, error: updateError } = await supabase
         .from("listings")
         .update({ is_hidden: isHidden })
-        .eq("id", listingId);
+        .eq("id", listingId)
+        .select("is_hidden")
+        .single();
 
       if (updateError) throw updateError;
+      if (!data) throw new Error("Unable to update listing visibility.");
+
+      const actualIsHidden = data.is_hidden;
       setVisibilityOverrides((current) => ({
         ...current,
-        [listingId]: isHidden,
+        [listingId]: actualIsHidden,
       }));
       setSuccess(
-        isHidden
+        actualIsHidden
           ? locale === "ar"
             ? "تم إخفاء الإعلان."
             : "Listing hidden."
