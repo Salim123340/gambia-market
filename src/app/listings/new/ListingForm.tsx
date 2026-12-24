@@ -27,6 +27,15 @@ type SelectedImage = {
 };
 
 function getErrorMessage(error: unknown) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
@@ -189,7 +198,9 @@ export default function ListingForm({
         city_id: String(formData.get("city") ?? ""),
         condition: String(formData.get("condition") ?? ""),
         images: imageUrls,
-        phone: String(formData.get("phone") ?? "").trim(),
+        phone: String(formData.get("phone") ?? "")
+          .trim()
+          .replace(/\s+/g, ""),
         status: "active",
         commission_pledged: true,
       });
@@ -288,7 +299,7 @@ export default function ListingForm({
           type="tel"
           defaultValue="+220"
           required
-          placeholder="+220 123456789"
+          placeholder="+220123456789"
           pattern="\+220[0-9]{9}"
           title="Enter +220 followed by 9 digits"
         />
