@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+  <!-- Shopping Bag Icon with The Gambia Flag horizontal stripes -->
+  <defs>
+    <!-- Handle gradient: Dark Blue (#1A365D) -->
+    <linearGradient id="handleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#224275"/>
+      <stop offset="100%" stop-color="#122543"/>
+    </linearGradient>
+
+    <!-- Bag Body Clip Path for rounded corners -->
+    <clipPath id="bagClip">
+      <rect x="22" y="38" width="76" height="72" rx="14" ry="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- Top Handle -->
+  <path d="M42 38 V 28 C 42 17, 78 17, 78 28 V 38" fill="none" stroke="url(#handleGrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Bag Body with Flag Stripes -->
+  <g clip-path="url(#bagClip)">
+    <!-- Red Stripe (Top) -->
+    <rect x="22" y="38" width="76" height="24" fill="#CE1126"/>
+
+    <!-- White Separator Line 1 -->
+    <rect x="22" y="60" width="76" height="3" fill="#FFFFFF"/>
+
+    <!-- Dark Blue Stripe (Middle) -->
+    <rect x="22" y="63" width="76" height="26" fill="#0C2340"/>
+
+    <!-- White Separator Line 2 -->
+    <rect x="22" y="87" width="76" height="3" fill="#FFFFFF"/>
+
+    <!-- Green Stripe (Bottom) -->
+    <rect x="22" y="90" width="76" height="26" fill="#007A3D"/>
+  </g>
+
+  <!-- Outline / Border for definition -->
+  <rect x="22" y="38" width="76" height="72" rx="14" ry="14" fill="none" stroke="#0C2340" stroke-width="2.5" opacity="0.18"/>
+</svg>

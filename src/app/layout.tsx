@@ -33,12 +33,21 @@ async function SiteHeader() {
     isAdmin = role?.role === "admin";
   }
 
+  const isArabic = locale === "ar";
+
   return (
-    <header className="site-header">
-      <Link href="/" className="brand">
-        Gambia Market
+    <header className="site-header" dir={isArabic ? "rtl" : "ltr"}>
+      <Link href="/" className="brand-logo" aria-label={translate(locale, "Gambia Market")}>
+        <div className="brand-icon-wrap">
+          <img src="/icon.svg" alt="" className="brand-icon" width="38" height="38" />
+        </div>
+        {isArabic ? (
+          <span className="brand-text-ar">سوق غامبيا</span>
+        ) : (
+          <span className="brand-text-en">GAMBIA MARKET</span>
+        )}
       </Link>
-      <nav className="site-nav" aria-label="Primary navigation">
+      <nav className="site-nav" aria-label={translate(locale, "Primary navigation")}>
         <Link href="/">{translate(locale, "Home")}</Link>
         <Link href="/listings/new">{translate(locale, "Post Ad")}</Link>
         <Link href="/commission">{translate(locale, "Commission")}</Link>
@@ -57,22 +66,37 @@ async function SiteHeader() {
 async function SiteFooter() {
   await connection();
   const locale = await getCurrentLocale();
+  const isArabic = locale === "ar";
+
   return (
-    <footer className="site-footer" dir={locale === "ar" ? "rtl" : "ltr"}>
-      <strong>{translate(locale, "Buyer safety")}</strong>
-      <p>
-        {translate(
-          locale,
-          "In The Gambia, inspect items in person before sending money via Wave or QMoney. Never pay for an item you have not verified.",
-        )}{" "}
-        <Link href="/terms">
+    <footer className="site-footer" dir={isArabic ? "rtl" : "ltr"}>
+      <div className="footer-brand-container">
+        <Link href="/" className="footer-brand" aria-label={translate(locale, "Gambia Market")}>
+          <div className="footer-brand-row">
+            <img src="/icon.svg" alt="" className="footer-brand-icon" width="44" height="44" />
+            <div className="footer-brand-titles">
+              <span className="footer-brand-ar">سوق غامبيا</span>
+              <span className="footer-brand-en">GAMBIA MARKET</span>
+            </div>
+          </div>
+        </Link>
+      </div>
+      <div className="footer-content">
+        <strong>{translate(locale, "Buyer safety")}</strong>
+        <p>
           {translate(
             locale,
-            "Read our Terms & Conditions and Safety Guidelines.",
-          )}
-        </Link>{" "}
-        <Link href="/contact">{translate(locale, "Contact Us")}</Link>
-      </p>
+            "In The Gambia, inspect items in person before sending money via Wave or QMoney. Never pay for an item you have not verified.",
+          )}{" "}
+          <Link href="/terms">
+            {translate(
+              locale,
+              "Read our Terms & Conditions and Safety Guidelines.",
+            )}
+          </Link>{" "}
+          <Link href="/contact">{translate(locale, "Contact Us")}</Link>
+        </p>
+      </div>
     </footer>
   );
 }

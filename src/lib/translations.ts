@@ -139,7 +139,7 @@ export const arabicTranslations: Record<string, string> = {
   "Receipt screenshot": "صورة الإيصال",
   "Submit receipt": "إرسال الإيصال",
   "Submitting…": "جارٍ الإرسال…",
-  "Gambia Market": "Gambia Market",
+  "سوق غامبيا": "سوق غامبيا",
   "Sign in or create an account with your Gambian phone number.":
     "سجل الدخول أو أنشئ حساباً برقم هاتف غامبي.",
   "Gambian phone number": "رقم الهاتف الغامبي",
