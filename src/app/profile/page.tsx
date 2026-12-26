@@ -176,11 +176,33 @@ async function ProfileContent() {
                           padding: "10px 14px",
                           borderRadius: "0 8px 8px 0",
                           marginTop: "8px",
+                          display: "grid",
+                          gap: "6px",
                         }}
                       >
-                        <p style={{ fontSize: "0.8rem", fontWeight: "800", color: "#166534", marginBottom: "4px" }}>
-                          Admin Reply:
-                        </p>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+                          <p style={{ fontSize: "0.8rem", fontWeight: "800", color: "#166534", margin: 0 }}>
+                            Admin Reply:
+                          </p>
+                          <a
+                            href={`https://wa.me/2207000000?text=${encodeURIComponent(`Hello Gambia Market Support, I am contacting you regarding my reported listing "${listingTitle}".`)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="whatsapp-button"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              padding: "4px 10px",
+                              fontSize: "0.78rem",
+                              fontWeight: "700",
+                              borderRadius: "6px",
+                              textDecoration: "none",
+                            }}
+                          >
+                            Contact Support on WhatsApp
+                          </a>
+                        </div>
                         <p style={{ fontSize: "0.9rem", color: "#14532d", margin: 0, whiteSpace: "pre-wrap" }}>
                           {report.admin_reply}
                         </p>
