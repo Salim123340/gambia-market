@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+
 import { Suspense } from "react";
 import { getCurrentLocale } from "@/lib/locale";
 import { translate } from "@/lib/translations";

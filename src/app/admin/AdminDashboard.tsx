@@ -22,6 +22,7 @@ export type CommissionReceipt = {
   receipt_path: string;
   seller_name: string;
   seller_phone: string;
+  seller_is_verified: boolean;
 };
 
 export type ModerationListing = {
@@ -37,6 +38,7 @@ export type ModerationListing = {
   city_name: string;
   seller_name: string;
   seller_phone: string;
+  has_commission_receipt?: boolean;
 };
 
 export type ListingReport = {
@@ -132,7 +134,8 @@ export default function AdminDashboard({
         listingFilter === "all" ||
         (listingFilter === "hidden" && listing.is_hidden) ||
         (listingFilter === "visible" && !listing.is_hidden) ||
-        (listingFilter === "sold" && listing.status === "sold");
+        (listingFilter === "sold" && listing.status === "sold") ||
+        (listingFilter === "sold-unpaid" && listing.status === "sold" && !listing.has_commission_receipt);
 
       return matchesKeyword && matchesFilter;
     });
@@ -166,6 +169,55 @@ export default function AdminDashboard({
       setPendingId("");
     }
   }
+  async function setSellerTrusted(
+    sellerId: string,
+    nextTrustedState: boolean,
+  ) {
+    const confirmMessage = nextTrustedState
+      ? (locale === "ar" ? "هل تريد منح شارة البائع الموثوق لهذا المستخدم؟" : "Grant the Trusted Seller badge to this user?")
+      : (locale === "ar" ? "هل أنت متأكد أنك تريد إزالة شارة البائع الموثوق من هذا المستخدم؟" : "Are you sure you want to remove the Trusted Seller badge from this user?");
+
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
+    setPendingId(sellerId);
+    setError("");
+    setSuccess("");
+
+    try {
+      const supabase = createClient();
+      const { error: rpcError } = await supabase.rpc(
+        "admin_set_seller_trusted",
+        {
+          target_seller_id: sellerId,
+          new_trusted: nextTrustedState,
+        },
+      );
+
+      if (rpcError) throw rpcError;
+
+      setLocalReceipts((current) =>
+        current.map((item) =>
+          item.seller_id === sellerId
+            ? { ...item, seller_is_verified: nextTrustedState }
+            : item,
+        ),
+      );
+
+      setSuccess(
+        nextTrustedState
+          ? (locale === "ar" ? "تم منح شارة البائع الموثوق بنجاح." : "Trusted Seller badge granted successfully.")
+          : (locale === "ar" ? "تم إزالة شارة البائع الموثوق بنجاح." : "Trusted Seller badge revoked successfully."),
+      );
+      router.refresh();
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    } finally {
+      setPendingId("");
+    }
+  }
+
 
  async function toggleListingVisibility(
     listingId: string,
@@ -422,7 +474,11 @@ export default function AdminDashboard({
                     />
                     <div>
                       <p className="admin-status">{receipt.status}</p>
-                      <h3>{receipt.seller_name}</h3>
+                      <div style={{ margin: "8px 0" }}>
+                        <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: "4px", fontSize: "0.8rem", fontWeight: "bold", background: receipt.seller_is_verified ? "#16a34a" : "#cbd5e1", color: "#fff" }}>
+                          {receipt.seller_is_verified ? (locale === "ar" ? "بائع موثوق" : "Trusted Seller") : (locale === "ar" ? "بائع عادي" : "Standard Seller")}
+                        </span>
+                      </div>
                       {receipt.seller_phone && (
                         <p className="admin-contact-info">
                           Phone: <strong>{receipt.seller_phone}</strong>
@@ -483,6 +539,26 @@ export default function AdminDashboard({
                             </button>
                           </>
                         )}
+                        {receipt.seller_is_verified ? (
+                          <button
+                            type="button"
+                            className="danger-button"
+                            disabled={pendingId === receipt.seller_id}
+                            onClick={() => setSellerTrusted(receipt.seller_id, false)}
+                            style={{ background: "#dc2626", color: "#fff" }}
+                          >
+                            {locale === "ar" ? "إلغاء شارة الموثوق" : "Revoke Trusted"}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={pendingId === receipt.seller_id}
+                            onClick={() => setSellerTrusted(receipt.seller_id, true)}
+                            style={{ background: "#16a34a", color: "#fff" }}
+                          >
+                            {locale === "ar" ? "منح شارة الموثوق" : "Grant Trusted"}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="danger-button"
@@ -530,6 +606,7 @@ export default function AdminDashboard({
                 <option value="visible">Visible</option>
                 <option value="hidden">Hidden</option>
                 <option value="sold">Sold</option>
+                <option value="sold-unpaid">Sold &amp; Unpaid</option>
               </select>
             </label>
           </div>
@@ -552,6 +629,17 @@ export default function AdminDashboard({
                   </p>
                 </div>
                 <div className="admin-actions">
+                  {listing.status === "sold" && !listing.has_commission_receipt && listing.seller_phone && (
+                    <a
+                      className="whatsapp-button"
+                      href={`https://wa.me/${listing.seller_phone.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${listing.seller_name}, this is an admin reminder from Gambia Market regarding your sold listing "${listing.title}". Please submit your commission payment receipt on the platform. Thank you!`)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ padding: "8px 12px", fontSize: "0.85rem", borderRadius: "8px", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                    >
+                      Remind on WhatsApp
+                    </a>
+                  )}
                   <button
                     type="button"
                     disabled={pendingId === listing.id}

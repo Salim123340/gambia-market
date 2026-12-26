@@ -110,3 +110,34 @@ begin
   end;
 end;
 $$;
+
+  if decision = 'approved' then
+    update public.profiles
+    set is_verified = true
+    where id = receipt_seller_id;
+  end if;
+
+
+  create or replace function public.admin_set_seller_trusted(
+    target_seller_id uuid,
+    new_trusted boolean
+  )
+  returns void
+  language plpgsql
+  security definer
+  set search_path = ''
+  as $$
+  begin
+    if not public.has_role('admin') then
+      raise exception 'Only administrators can update trusted seller status.';
+    end if;
+
+    update public.profiles
+    set is_verified = new_trusted
+    where id = target_seller_id;
+
+    if not found then
+      raise exception 'Seller profile not found.';
+    end if;
+  end;
+  $$;

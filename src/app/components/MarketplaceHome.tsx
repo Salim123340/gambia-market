@@ -179,6 +179,55 @@ export default function MarketplaceHome({
         </label>
       </section>
 
+      <div className="city-pills-container" style={{ width: "min(1180px, calc(100% - 40px))", margin: "16px auto 0", display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "6px" }}>
+        <button
+          type="button"
+          onClick={() => setCity("")}
+          className={`city-pill ${city === "" ? "active" : ""}`}
+          style={{
+            padding: "8px 16px",
+            borderRadius: "999px",
+            border: "1px solid",
+            borderColor: city === "" ? "var(--green)" : "var(--line)",
+            background: city === "" ? "var(--green)" : "#ffffff",
+            color: city === "" ? "#ffffff" : "var(--ink)",
+            fontSize: "0.85rem",
+            fontWeight: "700",
+            whiteSpace: "nowrap",
+            cursor: "pointer",
+            transition: "all 0.15s ease",
+          }}
+        >
+          All Gambia
+        </button>
+        {["Serekunda", "Banjul", "Brikama", "Bakau", "Brusubi", "Sukuta"].map((cityName) => {
+          const isActive = city === cityName;
+          return (
+            <button
+              key={cityName}
+              type="button"
+              onClick={() => setCity(cityName)}
+              className={`city-pill ${isActive ? "active" : ""}`}
+              style={{
+                padding: "8px 16px",
+                borderRadius: "999px",
+                border: "1px solid",
+                borderColor: isActive ? "var(--green)" : "var(--line)",
+                background: isActive ? "var(--green)" : "#ffffff",
+                color: isActive ? "#ffffff" : "var(--ink)",
+                fontSize: "0.85rem",
+                fontWeight: "700",
+                whiteSpace: "nowrap",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              {cityName}
+            </button>
+          );
+        })}
+      </div>
+
       <section className="listings-section">
         <div className="section-heading">
           <h2>Active listings</h2>

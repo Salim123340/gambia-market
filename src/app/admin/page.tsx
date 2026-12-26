@@ -37,6 +37,11 @@ function getPhone(relation: unknown) {
   return typeof item?.phone === "string" ? item.phone : "";
 }
 
+function getIsVerified(relation: unknown) {
+  const item = getRelation(relation);
+  return Boolean(item?.is_verified);
+}
+
 async function AdminContent() {
   const supabase = await createClient();
   const {
@@ -62,11 +67,11 @@ async function AdminContent() {
 
   if (role?.role !== "admin") redirect("/");
 
-  const [receiptsResult, listingsResult, reportsResult] = await Promise.all([
+  const [receiptsResult, listingsResult, reportsResult, approvedReceiptsResult] = await Promise.all([
     supabase
       .from("commission_receipts")
       .select(
-        "id,seller_id,listing_reference,amount_gmd,payment_method,receipt_path,status,created_at,reviewed_at,seller:profiles(full_name,phone)",
+        "id,seller_id,listing_reference,amount_gmd,payment_method,receipt_path,status,created_at,reviewed_at,seller:profiles(full_name,phone,is_verified)",
       )
       .order("created_at", { ascending: false }),
     supabase
@@ -81,6 +86,10 @@ async function AdminContent() {
         "id,listing_id,reporter_id,reason,details,status,admin_notes,admin_reply,created_at,listing:listings(title),reporter:profiles(full_name,phone)",
       )
       .order("created_at", { ascending: false }),
+    supabase
+      .from("commission_receipts")
+      .select("listing_reference, status")
+      .eq("status", "approved"),
   ]);
 
   if (receiptsResult.error) {
@@ -96,6 +105,10 @@ async function AdminContent() {
   if (reportsResult.error) {
     throw new Error(`Unable to load reports: ${reportsResult.error.message}`);
   }
+
+  const approvedListingRefs = new Set(
+    (approvedReceiptsResult.data ?? []).map((r) => r.listing_reference)
+  );
 
   const receiptUrls = await Promise.all(
     (receiptsResult.data ?? []).map(async (receipt) => {
@@ -127,6 +140,7 @@ async function AdminContent() {
       receipt_path: receipt.receipt_path,
       seller_name: getName(receipt.seller),
       seller_phone: getPhone(receipt.seller),
+      seller_is_verified: getIsVerified(receipt.seller),
     }),
   );
 
@@ -134,6 +148,7 @@ async function AdminContent() {
     (listing) => {
       const category = getRelation(listing.category);
       const city = getRelation(listing.city);
+      const hasReceipt = approvedListingRefs.has(listing.id) || approvedListingRefs.has(listing.title);
 
       return {
         id: listing.id,
@@ -149,6 +164,7 @@ async function AdminContent() {
         city_name: typeof city?.name === "string" ? city.name : "Gambia",
         seller_name: getName(listing.seller),
         seller_phone: getPhone(listing.seller),
+        has_commission_receipt: hasReceipt,
       };
     },
   );
