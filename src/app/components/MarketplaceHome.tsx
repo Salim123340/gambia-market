@@ -63,6 +63,11 @@ function formatRelativeTime(dateString: string, currentMinute: number) {
   return `${days} day${days === 1 ? "" : "s"} ago`;
 }
 
+function isVideoUrl(url: string): boolean {
+  const extension = url.split(".").pop()?.toLowerCase().split("?")[0];
+  return ["mp4", "mov", "webm", "quicktime"].includes(extension || "");
+}
+
 function formatPrice(price: number) {
   return `GMD ${price.toLocaleString("en-GM", {
     minimumFractionDigits: 2,
@@ -193,12 +198,21 @@ export default function MarketplaceHome({
               >
                 <div className="listing-image">
                   {listing.images[0] ? (
-                    <Image
-                      src={listing.images[0]}
-                      alt={listing.title}
-                      fill
-                      sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 25vw"
-                    />
+                    isVideoUrl(listing.images[0]) ? (
+                      <video
+                        src={`${listing.images[0]}#t=0.5`}
+                        preload="metadata"
+                        muted
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Image
+                        src={listing.images[0]}
+                        alt={listing.title}
+                        fill
+                        sizes="(max-width: 560px) 100vw, (max-width: 900px) 50vw, 25vw"
+                      />
+                    )
                   ) : (
                     <span>No image</span>
                   )}

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -6,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import ListingActions from "./ListingActions";
 import ListingComments, { type ListingComment } from "./ListingComments";
 import ReportListing from "./ReportListing";
+import ListingGallery from "./ListingGallery";
 
 type Relation = Record<string, unknown>;
 
@@ -120,21 +120,7 @@ async function ListingDetailContent({
   return (
     <main className="detail-page">
       <div className="detail-shell">
-        <section className="detail-gallery" aria-label="Listing photos">
-          {images.length ? (
-            images.map((image, index) => (
-              <Image
-                key={image}
-                src={image}
-                alt={`${listing.title} photo ${index + 1}`}
-                width={1600}
-                height={1200}
-              />
-            ))
-          ) : (
-            <div className="detail-no-image">No photos provided</div>
-          )}
-        </section>
+        <ListingGallery media={images} title={listing.title} />
 
         <div className="detail-layout">
           <section className="listing-summary">
