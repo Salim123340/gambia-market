@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -36,6 +37,57 @@ function formatDate(dateString: string) {
 
 function formatCondition(condition: string) {
   return condition.charAt(0).toUpperCase() + condition.slice(1);
+}
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (process.env.NEXT_PUBLIC_VERCEL_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_URL}` : "https://gambiamarket.com");
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+
+  const listingResult = await supabase
+    .from("listings")
+    .select("title,description,price_gmd,images,city:cities(name)")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (listingResult.error || !listingResult.data) {
+    return {
+      title: "Listing | Gambia Market",
+      description: "View this listing on Gambia Market.",
+    };
+  }
+
+  const listing = listingResult.data;
+  const cityName = getRelation(listing.city)?.name ? String(getRelation(listing.city)?.name) : "Gambia";
+  const priceFormatted = formatPrice(Number(listing.price_gmd));
+  const title = `${listing.title} - ${priceFormatted}`;
+  const shortDesc = listing.description.length > 120 ? listing.description.substring(0, 117) + "..." : listing.description;
+  const description = `${shortDesc} Location: ${cityName}`;
+  const firstImage = Array.isArray(listing.images) && listing.images.length > 0 ? listing.images[0] : null;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}/listings/${id}`,
+      siteName: "Gambia Market",
+      images: firstImage ? [{ url: firstImage, width: 1200, height: 630, alt: listing.title }] : [],
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: firstImage ? [firstImage] : [],
+    },
+  };
 }
 
 async function ListingDetailContent({
@@ -155,6 +207,8 @@ async function ListingDetailContent({
             <ListingActions
               listingId={listing.id}
               title={listing.title}
+              priceFormatted={formatPrice(Number(listing.price_gmd))}
+              cityName={city?.name ? String(city.name) : "Gambia"}
               phone={listing.phone}
               isOwner={user?.id === listing.seller_id}
               status={listing.status}

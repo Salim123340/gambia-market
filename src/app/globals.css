@@ -1192,22 +1192,120 @@ textarea {
   cursor: pointer;
 }
 
-.whatsapp-button,
-.call-button,
-.owner-controls button,
-.comment-form button,
-.receipt-form button {
+/* Share Ad Button & Popover Menu Styles */
+.share-ad-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
   padding: 10px 16px;
-  border: 0;
+  color: var(--green-dark);
+  background: #edf7f1;
+  border: 1px solid #bcd8c7;
   border-radius: 9px;
   font-weight: 800;
   text-decoration: none;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+  width: 100%;
 }
+
+.share-ad-button:hover,
+.share-ad-button:focus-visible {
+  color: #ffffff;
+  background: var(--green);
+}
+
+.share-popover-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(23, 33, 28, 0.12);
+  overflow: hidden;
+  animation: fadeInPop 150ms ease;
+}
+
+@keyframes fadeInPop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.share-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f4f7f5;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.share-popover-close {
+  background: transparent;
+  border: 0;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.share-popover-close:hover {
+  color: var(--ink);
+}
+
+.share-popover-actions {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+}
+
+.share-option-btn {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.share-option-btn:hover {
+  background: #f0f4f2;
+}
+
+.whatsapp-share-option {
+  color: #15803d;
+}
+
+.whatsapp-share-option:hover {
+  background: #edf7f1;
+}
+
+.copy-link-option {
+  color: var(--ink);
+}
+
 
 .whatsapp-button {
   color: #ffffff;
