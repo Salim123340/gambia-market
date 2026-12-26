@@ -1434,6 +1434,106 @@ textarea {
   cursor: pointer;
 }
 
+.comment-author-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seller-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  background: var(--green);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-radius: 6px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.reply-trigger-btn {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--green-dark);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.delete-comment-btn {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--red);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.comment-replies-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding-left: 16px;
+  border-left: 3px solid #d0ded6;
+}
+
+@media (max-width: 560px) {
+  .comment-replies-list {
+    padding-left: 10px;
+    border-left-width: 2px;
+  }
+}
+
+.reply-form {
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.reply-form textarea {
+  min-height: 70px;
+  font-size: 0.9rem;
+}
+
+.reply-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reply-form-actions button[type="submit"] {
+  min-height: 38px;
+  padding: 6px 14px;
+  background: var(--green);
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.cancel-reply-btn {
+  min-height: 38px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid #bcc8c1;
+  border-radius: 6px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 .empty-comments {
   color: var(--muted);
 }

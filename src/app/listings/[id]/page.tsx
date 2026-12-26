@@ -143,10 +143,10 @@ async function ListingDetailContent({
   const commentsResult = await supabase
     .from("listing_comments")
     .select(
-      "id,user_id,body,created_at,author:profiles(full_name)",
+      "id,user_id,body,created_at,parent_id,author:profiles(full_name)",
     )
     .eq("listing_id", id)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: true });
 
   if (commentsResult.error) {
     throw new Error(
@@ -162,6 +162,7 @@ async function ListingDetailContent({
         user_id: comment.user_id,
         body: comment.body,
         created_at: comment.created_at,
+        parent_id: comment.parent_id ?? null,
         author_name:
           typeof author?.full_name === "string" && author.full_name.trim()
             ? author.full_name
@@ -231,6 +232,7 @@ async function ListingDetailContent({
 
         <ListingComments
           listingId={listing.id}
+          sellerId={listing.seller_id}
           currentUserId={user?.id ?? null}
           currentUserName={currentUserName}
           initialComments={comments}
