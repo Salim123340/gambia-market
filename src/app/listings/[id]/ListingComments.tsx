@@ -211,7 +211,7 @@ export default function ListingComments({
         <p>{comment.body}</p>
 
         <div className="comment-actions">
-          {currentUserId && !isReply && (
+          {currentUserId && (
             <button
               type="button"
               className="reply-trigger-btn"
