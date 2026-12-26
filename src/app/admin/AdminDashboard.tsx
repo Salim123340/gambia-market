@@ -19,7 +19,9 @@ export type CommissionReceipt = {
   created_at: string;
   reviewed_at: string | null;
   receipt_url: string;
+  receipt_path: string;
   seller_name: string;
+  seller_phone: string;
 };
 
 export type ModerationListing = {
@@ -34,6 +36,7 @@ export type ModerationListing = {
   category_name: string;
   city_name: string;
   seller_name: string;
+  seller_phone: string;
 };
 
 export type ListingReport = {
@@ -44,9 +47,11 @@ export type ListingReport = {
   details: string;
   status: "pending" | "reviewed" | "resolved";
   admin_notes: string | null;
+  admin_reply: string | null;
   created_at: string;
   listing_title: string;
   reporter_name: string;
+  reporter_phone: string;
 };
 
 type AdminDashboardProps = {
@@ -103,8 +108,12 @@ export default function AdminDashboard({
   const [listingFilter, setListingFilter] = useState("all");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [replyingId, setReplyingId] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [localReceipts, setLocalReceipts] = useState(receipts);
+  const [localReports, setLocalReports] = useState(reports);
+  const [localListings, setLocalListings] = useState(listings);
   const [pendingId, setPendingId] = useState("");
- const [localListings, setLocalListings] = useState(listings);
   const locale = useSyncExternalStore(
     subscribeToLocale,
     getLocaleSnapshot,
@@ -206,10 +215,12 @@ export default function AdminDashboard({
     } finally {
       setPendingId("");
     }
-   }
+  }
 
   async function deleteListing(listingId: string) {
-    if (!window.confirm("Delete this listing permanently?")) return;
+    if (!window.confirm(locale === "ar" ? "هل تريد حذف هذا الإعلان نهائياً؟" : "Delete this listing permanently?")) {
+      return;
+    }
 
     setPendingId(listingId);
     setError("");
@@ -223,8 +234,43 @@ export default function AdminDashboard({
         .eq("id", listingId);
 
       if (deleteError) throw deleteError;
-      setSuccess("Listing deleted.");
-      router.refresh();
+
+      setLocalListings((current) => current.filter((item) => item.id !== listingId));
+      setSuccess(locale === "ar" ? "تم حذف الإعلان." : "Listing deleted.");
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    } finally {
+      setPendingId("");
+    }
+  }
+  async function deleteReceipt(receiptId: string, receiptPath: string) {
+    if (!window.confirm(locale === "ar" ? "هل تريد حذف هذا الإيصال نهائياً؟" : "Delete this receipt permanently?")) {
+      return;
+    }
+
+    setPendingId(receiptId);
+    setError("");
+    setSuccess("");
+
+    try {
+      const supabase = createClient();
+      const { error: storageError } = await supabase.storage
+        .from("commission-receipts")
+        .remove([receiptPath]);
+
+      if (storageError) {
+        console.warn("Storage removal warning:", storageError.message);
+      }
+
+      const { error: deleteError } = await supabase
+        .from("commission_receipts")
+        .delete()
+        .eq("id", receiptId);
+
+      if (deleteError) throw deleteError;
+
+      setLocalReceipts((current) => current.filter((item) => item.id !== receiptId));
+      setSuccess(locale === "ar" ? "تم حذف الإيصال." : "Receipt deleted.");
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -234,7 +280,7 @@ export default function AdminDashboard({
 
   async function updateReport(
     reportId: string,
-    status: "reviewed" | "resolved",
+    status: "pending" | "reviewed" | "resolved",
   ) {
     setPendingId(reportId);
     setError("");
@@ -248,8 +294,59 @@ export default function AdminDashboard({
         .eq("id", reportId);
 
       if (updateError) throw updateError;
-      setSuccess("Report status updated.");
-      router.refresh();
+
+      setLocalReports((current) =>
+        current.map((report) =>
+          report.id === reportId ? { ...report, status } : report,
+        ),
+      );
+      setSuccess(
+        locale === "ar" ? "تم تحديث حالة البلاغ." : "Report status updated.",
+      );
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    } finally {
+      setPendingId("");
+    }
+  }
+
+  async function submitAdminReply(reportId: string) {
+    if (!replyText.trim()) return;
+
+    setPendingId(reportId);
+    setError("");
+    setSuccess("");
+
+    try {
+      const supabase = createClient();
+      const { error: updateError } = await supabase
+        .from("listing_reports")
+        .update({
+          admin_reply: replyText.trim(),
+          status: "resolved",
+        })
+        .eq("id", reportId);
+
+      if (updateError) throw updateError;
+
+      setLocalReports((current) =>
+        current.map((report) =>
+          report.id === reportId
+            ? {
+                ...report,
+                admin_reply: replyText.trim(),
+                status: "resolved",
+              }
+            : report,
+        ),
+      );
+      setReplyingId("");
+      setReplyText("");
+      setSuccess(
+        locale === "ar"
+          ? "تم إرسال رد الإدارة وحل البلاغ."
+          : "Admin reply sent and report resolved.",
+      );
     } catch (caught) {
       setError(getErrorMessage(caught));
     } finally {
@@ -304,57 +401,101 @@ export default function AdminDashboard({
         <section className="admin-section">
           <div className="section-heading">
             <h2>Commission receipts</h2>
-            <p>{receipts.length} submitted</p>
+            <p>{localReceipts.length} submitted</p>
           </div>
 
-          {receipts.length ? (
+          {localReceipts.length ? (
             <div className="admin-card-grid">
-              {receipts.map((receipt) => (
-                <article className="admin-card" key={receipt.id}>
-                  <Image
-                    className="receipt-preview"
-                    src={receipt.receipt_url}
-                    alt={`Receipt from ${receipt.seller_name}`}
-                    width={150}
-                    height={180}
-                  />
-                  <div>
-                    <p className="admin-status">{receipt.status}</p>
-                    <h3>{receipt.seller_name}</h3>
-                    <p>
-                      <strong>{formatGmd(receipt.amount_gmd)}</strong>
-                      {" · "}
-                      {receipt.payment_method}
-                    </p>
-                    <p>Listing: {receipt.listing_reference}</p>
-                    <p>Submitted {formatDate(receipt.created_at)}</p>
+              {localReceipts.map((receipt) => {
+                const cleanPhone = receipt.seller_phone.replace(/\D/g, "");
+                const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : "";
+                const callUrl = receipt.seller_phone ? `tel:${receipt.seller_phone}` : "";
 
-                    {receipt.status === "pending" && (
-                      <div className="admin-actions">
-                        <button
-                          type="button"
-                          disabled={pendingId === receipt.id}
-                          onClick={() =>
-                            reviewReceipt(receipt.id, "approved")
-                          }
-                        >
-                          Approve
-                        </button>
+                return (
+                  <article className="admin-card" key={receipt.id}>
+                    <Image
+                      className="receipt-preview"
+                      src={receipt.receipt_url}
+                      alt={`Receipt from ${receipt.seller_name}`}
+                      width={150}
+                      height={180}
+                    />
+                    <div>
+                      <p className="admin-status">{receipt.status}</p>
+                      <h3>{receipt.seller_name}</h3>
+                      {receipt.seller_phone && (
+                        <p className="admin-contact-info">
+                          Phone: <strong>{receipt.seller_phone}</strong>
+                        </p>
+                      )}
+                      <p>
+                        <strong>{formatGmd(receipt.amount_gmd)}</strong>
+                        {" · "}
+                        {receipt.payment_method}
+                      </p>
+                      <p>Listing: {receipt.listing_reference}</p>
+                      <p>Submitted {formatDate(receipt.created_at)}</p>
+
+                      <div className="admin-contact-actions" style={{ display: "flex", gap: "8px", margin: "10px 0", flexWrap: "wrap" }}>
+                        {waUrl && (
+                          <a
+                            className="whatsapp-button"
+                            href={waUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ padding: "6px 12px", fontSize: "0.85rem", borderRadius: "6px" }}
+                          >
+                            WhatsApp
+                          </a>
+                        )}
+                        {callUrl && (
+                          <a
+                            className="call-button"
+                            href={callUrl}
+                            style={{ padding: "6px 12px", fontSize: "0.85rem", borderRadius: "6px", background: "#334155", color: "#fff", textDecoration: "none" }}
+                          >
+                            Call
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="admin-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "10px" }}>
+                        {receipt.status === "pending" && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={pendingId === receipt.id}
+                              onClick={() =>
+                                reviewReceipt(receipt.id, "approved")
+                              }
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="danger-button"
+                              disabled={pendingId === receipt.id}
+                              onClick={() =>
+                                reviewReceipt(receipt.id, "rejected")
+                              }
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
                         <button
                           type="button"
                           className="danger-button"
                           disabled={pendingId === receipt.id}
-                          onClick={() =>
-                            reviewReceipt(receipt.id, "rejected")
-                          }
+                          onClick={() => deleteReceipt(receipt.id, receipt.receipt_path)}
                         >
-                          Reject
+                          Delete Receipt
                         </button>
                       </div>
-                    )}
-                  </div>
-                </article>
-              ))}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <p className="empty-state">No commission receipts submitted.</p>
@@ -445,43 +586,108 @@ export default function AdminDashboard({
         <section className="admin-section">
           <div className="section-heading">
             <h2>Listing reports</h2>
-            <p>{reports.length} submitted</p>
+            <p>{localReports.length} submitted</p>
           </div>
 
           <div className="admin-list">
-            {reports.map((report) => (
-              <article className="report-row" key={report.id}>
-                <div>
-                  <p className="admin-status">{report.status}</p>
-                  <h3>{report.listing_title}</h3>
-                  <p>
-                    {report.reason} · Reported by {report.reporter_name}
-                  </p>
-                  <p>{report.details}</p>
-                  <p>Submitted {formatDate(report.created_at)}</p>
-                </div>
-                {report.status !== "resolved" && (
-                  <div className="admin-actions">
-                    {report.status === "pending" && (
+            {localReports.map((report) => {
+              const cleanReporterPhone = report.reporter_phone.replace(/\D/g, "");
+              const waReporterUrl = cleanReporterPhone ? `https://wa.me/${cleanReporterPhone}` : "";
+              const callReporterUrl = report.reporter_phone ? `tel:${report.reporter_phone}` : "";
+
+              return (
+                <article className="report-row" key={report.id} style={{ display: "block" }}>
+                  <div style={{ marginBottom: "12px" }}>
+                    <p className="admin-status">{report.status}</p>
+                    <h3>{report.listing_title}</h3>
+                    <p>
+                      <strong>{report.reason}</strong> · Reported by {report.reporter_name}
+                      {report.reporter_phone && ` (${report.reporter_phone})`}
+                    </p>
+                    <p>{report.details}</p>
+                    {report.admin_reply && (
+                      <p style={{ background: "#f0fdf4", padding: "8px 12px", borderRadius: "6px", color: "#166534", marginTop: "8px" }}>
+                        <strong>Admin Reply:</strong> {report.admin_reply}
+                      </p>
+                    )}
+                    <p>Submitted {formatDate(report.created_at)}</p>
+
+                    {(waReporterUrl || callReporterUrl) && (
+                      <div style={{ display: "flex", gap: "8px", margin: "8px 0", flexWrap: "wrap" }}>
+                        {waReporterUrl && (
+                          <a
+                            className="whatsapp-button"
+                            href={waReporterUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ padding: "4px 10px", fontSize: "0.8rem", borderRadius: "4px" }}
+                          >
+                            WhatsApp Reporter
+                          </a>
+                        )}
+                        {callReporterUrl && (
+                          <a
+                            className="call-button"
+                            href={callReporterUrl}
+                            style={{ padding: "4px 10px", fontSize: "0.8rem", borderRadius: "4px", background: "#334155", color: "#fff", textDecoration: "none" }}
+                          >
+                            Call Reporter
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}>
+                    <div className="admin-actions" style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
+                      <select
+                        value={report.status}
+                        onChange={(e) => updateReport(report.id, e.target.value as any)}
+                        style={{ padding: "6px 10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                        disabled={pendingId === report.id}
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="reviewed">Reviewed</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+
                       <button
                         type="button"
-                        disabled={pendingId === report.id}
-                        onClick={() => updateReport(report.id, "reviewed")}
+                        onClick={() => {
+                          setReplyingId(replyingId === report.id ? "" : report.id);
+                          setReplyText(report.admin_reply || "");
+                        }}
+                        style={{ padding: "6px 12px", borderRadius: "6px", background: "#0284c7", color: "#fff", border: "none" }}
                       >
-                        Mark Reviewed
+                        {replyingId === report.id ? "Cancel Reply" : "Reply to Reporter"}
                       </button>
+                    </div>
+
+                    {replyingId === report.id && (
+                      <div style={{ marginTop: "12px", display: "grid", gap: "8px" }}>
+                        <textarea
+                          rows={3}
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          placeholder="Type your reply to the reporter..."
+                          style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                        />
+                        <div>
+                          <button
+                            type="button"
+                            disabled={pendingId === report.id || !replyText.trim()}
+                            onClick={() => submitAdminReply(report.id)}
+                            style={{ padding: "6px 16px", borderRadius: "6px", background: "#16a34a", color: "#fff", border: "none", fontWeight: "bold" }}
+                          >
+                            Send Reply & Resolve
+                          </button>
+                        </div>
+                      </div>
                     )}
-                    <button
-                      type="button"
-                      disabled={pendingId === report.id}
-                      onClick={() => updateReport(report.id, "resolved")}
-                    >
-                      Resolve
-                    </button>
                   </div>
-                )}
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

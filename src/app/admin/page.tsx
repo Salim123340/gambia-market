@@ -32,6 +32,11 @@ function getName(relation: unknown) {
     : "Gambia Market member";
 }
 
+function getPhone(relation: unknown) {
+  const item = getRelation(relation);
+  return typeof item?.phone === "string" ? item.phone : "";
+}
+
 async function AdminContent() {
   const supabase = await createClient();
   const {
@@ -61,19 +66,19 @@ async function AdminContent() {
     supabase
       .from("commission_receipts")
       .select(
-        "id,seller_id,listing_reference,amount_gmd,payment_method,receipt_path,status,created_at,reviewed_at,seller:profiles(full_name)",
+        "id,seller_id,listing_reference,amount_gmd,payment_method,receipt_path,status,created_at,reviewed_at,seller:profiles(full_name,phone)",
       )
       .order("created_at", { ascending: false }),
     supabase
       .from("listings")
       .select(
-        "id,seller_id,title,description,price_gmd,status,is_hidden,created_at,category:categories(name),city:cities(name),seller:profiles(full_name)",
+        "id,seller_id,title,description,price_gmd,status,is_hidden,created_at,category:categories(name),city:cities(name),seller:profiles(full_name,phone)",
       )
       .order("created_at", { ascending: false }),
     supabase
       .from("listing_reports")
       .select(
-        "id,listing_id,reporter_id,reason,details,status,admin_notes,created_at,listing:listings(title),reporter:profiles(full_name)",
+        "id,listing_id,reporter_id,reason,details,status,admin_notes,admin_reply,created_at,listing:listings(title),reporter:profiles(full_name,phone)",
       )
       .order("created_at", { ascending: false }),
   ]);
@@ -119,7 +124,9 @@ async function AdminContent() {
       created_at: receipt.created_at,
       reviewed_at: receipt.reviewed_at,
       receipt_url: receiptUrls[index],
+      receipt_path: receipt.receipt_path,
       seller_name: getName(receipt.seller),
+      seller_phone: getPhone(receipt.seller),
     }),
   );
 
@@ -141,6 +148,7 @@ async function AdminContent() {
           typeof category?.name === "string" ? category.name : "Category",
         city_name: typeof city?.name === "string" ? city.name : "Gambia",
         seller_name: getName(listing.seller),
+        seller_phone: getPhone(listing.seller),
       };
     },
   );
@@ -156,10 +164,12 @@ async function AdminContent() {
       details: report.details,
       status: report.status,
       admin_notes: report.admin_notes,
+      admin_reply: report.admin_reply ?? null,
       created_at: report.created_at,
       listing_title:
         typeof listing?.title === "string" ? listing.title : "Deleted listing",
       reporter_name: getName(report.reporter),
+      reporter_phone: getPhone(report.reporter),
     };
   });
 
