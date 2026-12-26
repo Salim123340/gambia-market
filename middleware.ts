@@ -14,7 +14,7 @@ export function middleware(request: NextRequest) {
     "img-src 'self' data: blob: https://*.supabase.co",
     "font-src 'self' data: https://gstatic.com",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
-    "media-src 'self'",
+    "media-src 'self' blob: data: https://*.supabase.co",
     "worker-src 'self' blob:",
     "form-action 'self'",
     "upgrade-insecure-requests",

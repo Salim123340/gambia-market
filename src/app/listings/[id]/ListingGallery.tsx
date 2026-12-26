@@ -24,6 +24,7 @@ export default function ListingGallery({ media, title }: ListingGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [videoError, setVideoError] = useState(false);
 
   if (!media || media.length === 0) {
     return <div className="detail-no-image">No photos or videos provided</div>;
@@ -35,11 +36,13 @@ export default function ListingGallery({ media, title }: ListingGalleryProps) {
   const handleNext = useCallback(() => {
     setSelectedIndex((prev) => (prev + 1) % media.length);
     setZoomLevel(1);
+    setVideoError(false);
   }, [media.length]);
 
   const handlePrev = useCallback(() => {
     setSelectedIndex((prev) => (prev - 1 + media.length) % media.length);
     setZoomLevel(1);
+    setVideoError(false);
   }, [media.length]);
 
   useEffect(() => {
@@ -70,16 +73,33 @@ export default function ListingGallery({ media, title }: ListingGalleryProps) {
           style={{ cursor: isVideo ? "default" : "zoom-in" }}
         >
           {isVideo ? (
-            <video
-              key={currentUrl}
-              src={ensureVideoPosterParam(currentUrl)}
-              controls
-              playsInline
-              preload="auto"
-              className="w-full h-full max-h-[500px] object-contain bg-black"
-            >
-              Your browser does not support the video tag.
-            </video>
+            videoError ? (
+              <div className="flex flex-col items-center justify-center p-6 text-center text-white bg-zinc-900 w-full h-full min-h-[300px]">
+                <p className="text-sm font-semibold mb-3">Unable to play video directly in browser.</p>
+                <a
+                  href={currentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-xs font-bold transition"
+                >
+                  Download / Open Video Link &rarr;
+                </a>
+              </div>
+            ) : (
+              <video
+                key={currentUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full h-full max-h-[500px] object-contain bg-black"
+                onError={() => setVideoError(true)}
+              >
+                <source src={currentUrl} type="video/mp4" />
+                <source src={currentUrl} type="video/quicktime" />
+                <source src={currentUrl} type="video/webm" />
+                Your browser does not support the video tag.
+              </video>
+            )
           ) : (
             <Image
               key={currentUrl}
@@ -112,19 +132,27 @@ export default function ListingGallery({ media, title }: ListingGalleryProps) {
                   role="tab"
                   aria-selected={isActive}
                   aria-label={`View media item ${index + 1}`}
-                  className={`thumbnail-button ${isActive ? "active" : ""}`}
+                  className={`thumbnail-button relative ${isActive ? "active" : ""}`}
                   onClick={() => {
                     setSelectedIndex(index);
                     setZoomLevel(1);
+                    setVideoError(false);
                   }}
                 >
                   {isThumbVideo ? (
-                    <video
-                      src={ensureVideoPosterParam(url)}
-                      preload="metadata"
-                      muted
-                      className="w-full h-full object-cover"
-                    />
+                    <>
+                      <video
+                        src={ensureVideoPosterParam(url)}
+                        preload="metadata"
+                        muted
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-white pointer-events-none">
+                        <svg className="w-6 h-6 drop-shadow" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      </div>
+                    </>
                   ) : (
                     <Image
                       src={url}
