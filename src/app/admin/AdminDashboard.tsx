@@ -362,6 +362,38 @@ export default function AdminDashboard({
     }
   }
 
+  async function deleteReport(reportId: string) {
+    const confirmMessage = locale === "ar"
+      ? "هل أنت متأكد أنك تريد حذف هذا البلاغ نهائياً؟"
+      : "Are you sure you want to permanently delete this report?";
+
+    if (!window.confirm(confirmMessage)) {
+      return;
+    }
+
+    setPendingId(reportId);
+    setError("");
+    setSuccess("");
+
+    try {
+      const supabase = createClient();
+      const { error: deleteError } = await supabase
+        .from("listing_reports")
+        .delete()
+        .eq("id", reportId);
+
+      if (deleteError) throw deleteError;
+
+      setLocalReports((current) => current.filter((item) => item.id !== reportId));
+      setSuccess(locale === "ar" ? "تم حذف البلاغ." : "Report deleted.");
+    } catch (caught) {
+      setError(getErrorMessage(caught));
+    } finally {
+      setPendingId("");
+    }
+  }
+
+
   async function submitAdminReply(reportId: string) {
     if (!replyText.trim()) return;
 
@@ -748,6 +780,15 @@ export default function AdminDashboard({
                         style={{ padding: "6px 12px", borderRadius: "6px", background: "#0284c7", color: "#fff", border: "none" }}
                       >
                         {replyingId === report.id ? "Cancel Reply" : "Reply to Reporter"}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="danger-button"
+                        disabled={pendingId === report.id}
+                        onClick={() => deleteReport(report.id)}
+                      >
+                        Delete Report
                       </button>
                     </div>
 
