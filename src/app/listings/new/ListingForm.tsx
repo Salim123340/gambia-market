@@ -21,9 +21,11 @@ type ListingFormProps = {
   cities: ListingCity[];
 };
 
-type SelectedImage = {
+
+type SelectedMedia = {
   file: File;
   preview: string;
+  type: "image" | "video";
 };
 
 function getErrorMessage(error: unknown) {
@@ -41,7 +43,7 @@ function getErrorMessage(error: unknown) {
 
 async function compressImage(file: File): Promise<File> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error(`${file.name} is not a supported image type.`);
+    return file;
   }
 
   const source = URL.createObjectURL(file);
@@ -55,7 +57,7 @@ async function compressImage(file: File): Promise<File> {
       element.src = source;
     });
 
-    const maxDimension = 1600;
+    const maxDimension = 1200;
     const scale = Math.min(
       1,
       maxDimension / Math.max(image.naturalWidth, image.naturalHeight),
@@ -70,7 +72,7 @@ async function compressImage(file: File): Promise<File> {
     }
 
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const outputType = file.type === "image/png" ? "image/webp" : file.type;
+    const outputType = "image/jpeg";
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -79,12 +81,11 @@ async function compressImage(file: File): Promise<File> {
             ? resolve(result)
             : reject(new Error(`Could not compress ${file.name}.`)),
         outputType,
-        0.82,
+        0.8,
       );
     });
 
-    const extension = outputType === "image/webp" ? "webp" : "jpg";
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.${extension}`, {
+    return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, {
       type: outputType,
     });
   } finally {
@@ -92,29 +93,31 @@ async function compressImage(file: File): Promise<File> {
   }
 }
 
+
 export default function ListingForm({
   categories,
   cities,
 }: ListingFormProps) {
   const router = useRouter();
-  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>([]);
+  const [selectedMedia, setSelectedMedia] = useState<SelectedMedia[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const selectedImagesRef = useRef<SelectedImage[]>([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const selectedMediaRef = useRef<SelectedMedia[]>([]);
 
   useEffect(() => {
-    selectedImagesRef.current = selectedImages;
-  }, [selectedImages]);
+    selectedMediaRef.current = selectedMedia;
+  }, [selectedMedia]);
 
   useEffect(() => {
     return () => {
-      selectedImagesRef.current.forEach((image) =>
-        URL.revokeObjectURL(image.preview),
+      selectedMediaRef.current.forEach((item) =>
+        URL.revokeObjectURL(item.preview),
       );
     };
   }, []);
 
-  async function handleImageSelection(
+  async function handleMediaSelection(
     event: React.ChangeEvent<HTMLInputElement>,
   ) {
     const incomingFiles = Array.from(event.target.files ?? []);
@@ -124,36 +127,57 @@ export default function ListingForm({
     if (!incomingFiles.length) return;
 
     try {
-      const compressed = await Promise.all(incomingFiles.map(compressImage));
-      setSelectedImages((current) => {
+      const processedFiles = await Promise.all(
+        incomingFiles.map(async (file) => {
+          if (file.type.startsWith("image/")) {
+            const compressed = await compressImage(file);
+            return {
+              file: compressed,
+              preview: URL.createObjectURL(compressed),
+              type: "image" as const,
+            };
+          } else if (file.type.startsWith("video/")) {
+            if (file.size > 20 * 1024 * 1024) {
+              throw new Error(`Video ${file.name} exceeds 20MB limit.`);
+            }
+            return {
+              file,
+              preview: URL.createObjectURL(file),
+              type: "video" as const,
+            };
+          }
+          throw new Error(`${file.name} is not a supported file type.`);
+        }),
+      );
+
+      setSelectedMedia((current) => {
         const available = Math.max(0, 6 - current.length);
-        const additions = compressed.slice(0, available).map((file) => ({
-          file,
-          preview: URL.createObjectURL(file),
-        }));
+        const additions = processedFiles.slice(0, available);
         return [...current, ...additions];
       });
 
-      if (incomingFiles.length + selectedImages.length > 6) {
-        setError("You can upload up to 6 images.");
+      if (incomingFiles.length + selectedMedia.length > 6) {
+        setError("You can upload up to 6 media files.");
       }
     } catch (caught) {
       setError(getErrorMessage(caught));
     }
   }
 
-  function removeImage(index: number) {
-    setSelectedImages((current) => {
+  function removeMedia(index: number) {
+    setSelectedMedia((current) => {
       const removed = current[index];
       if (removed) URL.revokeObjectURL(removed.preview);
       return current.filter((_, itemIndex) => itemIndex !== index);
     });
   }
 
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setError("");
+    setUploadProgress(0);
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -169,26 +193,31 @@ export default function ListingForm({
       if (userError) throw userError;
       if (!user) throw new Error("Please sign in before posting a listing.");
 
-      for (const image of selectedImages) {
-        const extension = image.file.name.split(".").pop() ?? "jpg";
+      const totalFiles = selectedMedia.length;
+      for (let i = 0; i < totalFiles; i++) {
+        const item = selectedMedia[i];
+        const extension = item.file.name.split(".").pop() ?? (item.type === "image" ? "jpg" : "mp4");
         const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        
         const { error: uploadError } = await supabase.storage
           .from("listing-images")
-          .upload(path, image.file, {
+          .upload(path, item.file, {
             cacheControl: "3600",
             upsert: false,
-            contentType: image.file.type,
+            contentType: item.file.type,
           });
 
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
+        setUploadProgress(Math.round(((i + 1) / totalFiles) * 100));
       }
 
-      const imageUrls = uploadedPaths.map(
+      const mediaUrls = uploadedPaths.map(
         (path) =>
           supabase.storage.from("listing-images").getPublicUrl(path).data
             .publicUrl,
       );
+      
       const { error: insertError } = await supabase.from("listings").insert({
         seller_id: user.id,
         title: String(formData.get("title") ?? "").trim(),
@@ -197,7 +226,7 @@ export default function ListingForm({
         category_id: String(formData.get("category") ?? ""),
         city_id: String(formData.get("city") ?? ""),
         condition: String(formData.get("condition") ?? ""),
-        images: imageUrls,
+        images: mediaUrls,
         phone: String(formData.get("phone") ?? "")
           .trim()
           .replace(/\s+/g, ""),
@@ -211,16 +240,9 @@ export default function ListingForm({
       router.refresh();
     } catch (caught) {
       if (uploadedPaths.length) {
-        const { error: cleanupError } = await supabase.storage
+        await supabase.storage
           .from("listing-images")
           .remove(uploadedPaths);
-        if (cleanupError) {
-          setError(
-            `${getErrorMessage(caught)} Uploaded images could not be removed.`,
-          );
-          setSubmitting(false);
-          return;
-        }
       }
       setError(getErrorMessage(caught));
       setSubmitting(false);
@@ -306,31 +328,49 @@ export default function ListingForm({
       </label>
 
       <fieldset className="image-fieldset">
-        <legend>Photos (up to 6)</legend>
-        <p>Images are compressed in your browser before upload.</p>
+        <legend>Media (Photos/Videos up to 6)</legend>
+        <p>Images are automatically compressed. Videos must be under 20MB.</p>
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
           multiple
-          onChange={handleImageSelection}
-          disabled={submitting || selectedImages.length >= 6}
+          onChange={handleMediaSelection}
+          disabled={submitting || selectedMedia.length >= 6}
         />
-        {selectedImages.length > 0 && (
+
+        {submitting && uploadProgress > 0 && (
+          <div className="upload-progress-container">
+            <div
+              className="upload-progress-bar"
+              style={{ width: `${uploadProgress}%` }}
+            />
+          </div>
+        )}
+
+        {selectedMedia.length > 0 && (
           <div className="image-preview-grid">
-            {selectedImages.map((image, index) => (
-              <div className="image-preview" key={image.preview}>
-                <NextImage
-                  src={image.preview}
-                  alt={`Selected photo ${index + 1}`}
-                  width={300}
-                  height={300}
-                  unoptimized
-                />
+            {selectedMedia.map((item, index) => (
+              <div className="image-preview" key={item.preview}>
+                {item.type === "image" ? (
+                  <NextImage
+                    src={item.preview}
+                    alt={`Selected media ${index + 1}`}
+                    width={300}
+                    height={300}
+                    unoptimized
+                  />
+                ) : (
+                  <video
+                    src={item.preview}
+                    className="w-full h-full object-cover"
+                    muted
+                  />
+                )}
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
+                  onClick={() => removeMedia(index)}
                   disabled={submitting}
-                  aria-label={`Remove photo ${index + 1}`}
+                  aria-label={`Remove media ${index + 1}`}
                 >
                   Remove
                 </button>
