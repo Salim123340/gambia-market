@@ -75,7 +75,7 @@ export default function ListingActions({
 
   function handleShareWhatsApp() {
     const shareUrl = window.location.href;
-    const waText = `Check out ${title} for ${priceFormatted} on Gambia Market: ${shareUrl}`;
+    const waText = `Check out "${title}" (${priceFormatted}) on Gambia Market:\n${shareUrl}`;
     const waShareUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     window.open(waShareUrl, "_blank", "noopener,noreferrer");
     setShareMenuOpen(false);

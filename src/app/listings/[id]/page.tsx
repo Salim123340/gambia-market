@@ -22,6 +22,12 @@ function getRelation(relation: unknown): Relation | null {
     : null;
 }
 
+function isVideoUrl(url: string): boolean {
+  const cleanUrl = url.split("#")[0].split("?")[0];
+  const extension = cleanUrl.split(".").pop()?.toLowerCase();
+  return ["mp4", "mov", "webm", "quicktime"].includes(extension || "");
+}
+
 function formatPrice(price: number) {
   return `GMD ${price.toLocaleString("en-GM", {
     minimumFractionDigits: 2,
@@ -65,10 +71,12 @@ export async function generateMetadata({
   const listing = listingResult.data;
   const cityName = getRelation(listing.city)?.name ? String(getRelation(listing.city)?.name) : "Gambia";
   const priceFormatted = formatPrice(Number(listing.price_gmd));
-  const title = `${listing.title} - ${priceFormatted}`;
-  const shortDesc = listing.description.length > 120 ? listing.description.substring(0, 117) + "..." : listing.description;
-  const description = `${shortDesc} Location: ${cityName}`;
-  const firstImage = Array.isArray(listing.images) && listing.images.length > 0 ? listing.images[0] : null;
+  const title = `${listing.title} - ${priceFormatted} | Gambia Market`;
+  const shortDesc = listing.description?.slice(0, 140) || "";
+  const description = `${cityName} - ${shortDesc}`;
+
+  const images = Array.isArray(listing.images) ? listing.images : [];
+  const firstImageUrl = images.find((url) => !isVideoUrl(url)) || null;
 
   return {
     title,
@@ -78,14 +86,14 @@ export async function generateMetadata({
       description,
       url: `${siteUrl}/listings/${id}`,
       siteName: "Gambia Market",
-      images: firstImage ? [{ url: firstImage, width: 1200, height: 630, alt: listing.title }] : [],
+      images: firstImageUrl ? [{ url: firstImageUrl, width: 1200, height: 630, alt: listing.title }] : [],
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: firstImage ? [firstImage] : [],
+      images: firstImageUrl ? [firstImageUrl] : [],
     },
   };
 }
