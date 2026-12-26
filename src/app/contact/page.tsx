@@ -42,7 +42,7 @@ async function ContactContent() {
           <p className="contact-card-label">
             {translate(locale, "Official support email")}
           </p>
-          <h2 id="email-heading">support@gambiamarket.com</h2>
+          <h2 id="email-heading">gambiamarket.gm@gmail.com</h2>
           <p>
             {translate(
               locale,

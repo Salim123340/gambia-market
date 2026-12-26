@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { SiteLocale } from "@/lib/locale";
 import { translate } from "@/lib/translations";
 
-const SUPPORT_EMAIL = "support@gambiamarket.com";
+const SUPPORT_EMAIL = "gambiamarket.gm@gmail.com";
 
 type ContactActionsProps = {
   locale: SiteLocale;

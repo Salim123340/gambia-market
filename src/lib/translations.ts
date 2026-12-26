@@ -278,7 +278,7 @@ export const arabicTranslations: Record<string, string> = {
   "listing": "إعلان",
   "shown": "معروض",
   "submitted": "مرسل",
-  "support@gambiamarket.com": "support@gambiamarket.com",
+  "gambiamarket.gm@gmail.com": "gambiamarket.gm@gmail.com",
   "to submit a commission receipt.": "لإرسال إيصال العمولة.",
   "·": "·",
   "· Posted": "· تم النشر",
