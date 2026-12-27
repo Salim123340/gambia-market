@@ -6,6 +6,7 @@ import {
   isAuthSessionMissingError,
 } from "@/lib/supabase/server";
 import ProfileForm from "./ProfileForm";
+import SellerListingsAndCommissions from "./SellerListingsAndCommissions";
 
 async function ProfileContent() {
   const supabase = await createClient();
@@ -19,7 +20,7 @@ async function ProfileContent() {
   }
   if (!user) redirect("/login?next=/profile");
 
-  const [profileResult, reportsResult] = await Promise.all([
+  const [profileResult, reportsResult, listingsResult, receiptsResult] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name,phone,locale,status,is_verified,created_at")
@@ -30,6 +31,16 @@ async function ProfileContent() {
       .select("id,listing_id,reason,details,status,admin_reply,created_at,listing:listings(title)")
       .eq("reporter_id", user.id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("listings")
+      .select("id,title,price_gmd,status,is_hidden,created_at,category:categories(name),city:cities(name)")
+      .eq("seller_id", user.id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("commission_receipts")
+      .select("id,listing_reference,amount_gmd,payment_method,receipt_path,status,admin_notes,created_at,reviewed_at")
+      .eq("seller_id", user.id)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (profileResult.error) {
@@ -38,12 +49,46 @@ async function ProfileContent() {
 
   const profile = profileResult.data;
   const reports = reportsResult.data ?? [];
+  const rawListings = listingsResult.data ?? [];
+  const rawReceipts = receiptsResult.data ?? [];
+
   const unreadRepliesCount = reports.filter((r) => r.admin_reply && r.admin_reply.trim() !== "").length;
 
   const locale =
     profile?.locale === "ar" || profile?.locale === "en"
       ? profile.locale
       : "en";
+
+  const receipts = await Promise.all(
+    rawReceipts.map(async (receipt) => {
+      let receiptUrl = "";
+      if (receipt.receipt_path) {
+        const { data: signedData } = await supabase.storage
+          .from("commission-receipts")
+          .createSignedUrl(receipt.receipt_path, 60 * 60);
+        receiptUrl = signedData?.signedUrl ?? "";
+      }
+      return {
+        ...receipt,
+        receipt_url: receiptUrl,
+      };
+    })
+  );
+
+  const listings = rawListings.map((item) => {
+    const categoryRef = item.category as any;
+    const cityRef = item.city as any;
+    return {
+      id: item.id,
+      title: item.title,
+      price_gmd: item.price_gmd,
+      status: item.status,
+      is_hidden: item.is_hidden,
+      created_at: item.created_at,
+      category_name: Array.isArray(categoryRef) ? categoryRef[0]?.name ?? "" : categoryRef?.name ?? "",
+      city_name: Array.isArray(cityRef) ? cityRef[0]?.name ?? "" : cityRef?.name ?? "",
+    };
+  });
 
   return (
     <main className="form-page">
@@ -70,6 +115,12 @@ async function ProfileContent() {
             </dd>
           </div>
         </dl>
+
+        <SellerListingsAndCommissions
+          initialListings={listings}
+          initialReceipts={receipts}
+          locale={locale}
+        />
 
         <div style={{ display: "grid", gap: "16px", marginTop: "24px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>

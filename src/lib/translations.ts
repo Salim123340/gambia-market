@@ -327,6 +327,27 @@ export const arabicTranslations: Record<string, string> = {
     "الشروط والأحكام وإرشادات السلامة",
   "Users are responsible for keeping their account and listings accurate and compliant. Moderation decisions may be reviewed where appropriate, but the platform may act promptly to reduce risk.":
     "يتحمل المستخدمون مسؤولية إبقاء حساباتهم وإعلاناتهم دقيقة ومتوافقة. يمكن مراجعة قرارات الإشراف عند الحاجة، لكن المنصة قد تتصرف بسرعة لتقليل المخاطر.",
+  // New keys for My Listings & Commissions section
+  "My Listings & Commissions": "إعلاناتي وعمولاتي",
+  "My Listings": "إعلاناتي",
+  "Manage your own listings, change their status, or delete them.": "إدارة إعلاناتك الخاصة، وتغيير حالتها، أو حذفها.",
+  "You have not posted any listings yet.": "لم تقم بنشر أي إعلانات بعد.",
+  "Available": "متاح",
+  "Cancel": "إلغاء",
+  "My Commission Receipts": "إيصالات عمولتي",
+  "Track your submitted commission receipts and admin notes.": "تتبع إيصالات العمولة المرسلة وملاحظات الإدارة.",
+  "You have not submitted any commission receipts yet.": "لم تقم بإرسال أي إيصالات عمولة بعد.",
+  "Admin Notes": "ملاحظات الإدارة",
+  "Pending Review": "قيد المراجعة",
+  "Approved": "تمت الموافقة",
+  "Rejected": "مرفوض",
+  "Listing Reference": "مرجع الإعلان",
+  "Upload Date": "تاريخ الرفع",
+  "Status": "الحالة",
+  "Edit listing": "تعديل الإعلان",
+  "Save changes": "حفظ التغييرات",
+  "Saving changes...": "جارٍ حفظ التغييرات...",
+  "Listing updated successfully.": "تم تحديث الإعلان بنجاح.",
 };
 
 export const englishTranslations: Record<string, string> =
