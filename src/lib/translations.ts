@@ -1,4 +1,6 @@
 export const arabicTranslations: Record<string, string> = {
+  "footer.copyright": "© {year} سوق غامبيا (Gambia Market). جميع الحقوق محفوظة.",
+
   "Home": "الرئيسية",
   "Post Ad": "أضف إعلاناً",
   "Commission": "العمولة",

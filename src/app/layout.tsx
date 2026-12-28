@@ -97,6 +97,9 @@ async function SiteFooter() {
           <Link href="/contact">{translate(locale, "Contact Us")}</Link>
         </p>
       </div>
+      <div className="footer-copyright">
+        {translate(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}
+      </div>
     </footer>
   );
 }
@@ -146,6 +149,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Link>{" "}
                 <Link href="/contact">Contact Us</Link>
               </p>
+              <div className="footer-copyright">
+                &copy; Gambia Market. All rights reserved.
+              </div>
             </footer>
           }
         >
