@@ -6,18 +6,18 @@ export type { SiteLocale } from "@/lib/locale-preference";
 
 export async function getCurrentLocale(): Promise<SiteLocale> {
   try {
+    const cookieStore = await cookies();
+    const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+    if (cookieLocale === "ar" || cookieLocale === "en") {
+      return cookieLocale;
+    }
+
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) return "en";
-
-    const cookieStore = await cookies();
-    const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
-    if (cookieLocale === "ar" || cookieLocale === "en") {
-      return cookieLocale;
-    }
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -27,7 +27,14 @@ export async function getCurrentLocale(): Promise<SiteLocale> {
 
     return profile?.locale === "ar" ? "ar" : "en";
   } catch (error) {
-    console.error("Unable to determine the current site locale.", error);
+    // During prerendering or when cookies() is unavailable, check if we can read cookies via try/catch or fall back gracefully
+    try {
+      const cookieStore = await cookies();
+      const cookieLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+      if (cookieLocale === "ar" || cookieLocale === "en") {
+        return cookieLocale;
+      }
+    } catch {}
     return "en";
   }
 }

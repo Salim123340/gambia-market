@@ -150,7 +150,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/contact">Contact Us</Link>
               </p>
               <div className="footer-copyright">
-                &copy; Gambia Market. All rights reserved.
+                {translate("en", "© {year} Gambia Market. All rights reserved.").replace("{year}", "2026")}
               </div>
             </footer>
           }
