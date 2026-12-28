@@ -98,7 +98,7 @@ async function SiteFooter() {
         </p>
       </div>
       <div className="footer-copyright">
-        {translate(locale, "footer.copyright").replace("{year}", String(new Date().getFullYear()))}
+        {translate(locale, "© {year} Gambia Market. All rights reserved.").replace("{year}", String(new Date().getFullYear()))}
       </div>
     </footer>
   );
