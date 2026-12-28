@@ -41,11 +41,7 @@ async function SiteHeader() {
         <div className="brand-icon-wrap">
           <img src="/icon.svg" alt="" className="brand-icon" width="38" height="38" />
         </div>
-        {isArabic ? (
-          <span className="brand-text-ar">سوق غامبيا</span>
-        ) : (
-          <span className="brand-text-en">GAMBIA MARKET</span>
-        )}
+        <span className="brand-text-en">GAMBIA MARKET</span>
       </Link>
       <nav className="site-nav" aria-label={translate(locale, "Primary navigation")}>
         <Link href="/">{translate(locale, "Home")}</Link>
