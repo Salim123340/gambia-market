@@ -93,7 +93,7 @@ async function SiteFooter() {
           <Link href="/contact">{translate(locale, "Contact Us")}</Link>
         </p>
       </div>
-      <div className="footer-copyright">
+      <div className="footer-copyright" dir="ltr">
         {translate(locale, "© {year} Gambia Market. All rights reserved.").replace("{year}", String(new Date().getFullYear()))}
       </div>
     </footer>
@@ -145,7 +145,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Link>{" "}
                 <Link href="/contact">Contact Us</Link>
               </p>
-              <div className="footer-copyright">
+              <div className="footer-copyright" dir="ltr">
                 {translate("en", "© {year} Gambia Market. All rights reserved.").replace("{year}", "2026")}
               </div>
             </footer>

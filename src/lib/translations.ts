@@ -1,5 +1,5 @@
 export const arabicTranslations: Record<string, string> = {
-  "© {year} Gambia Market. All rights reserved.": "© {year} سوق غامبيا (Gambia Market). جميع الحقوق محفوظة.",
+  "© {year} Gambia Market. All rights reserved.": "© {year} Gambia Market. All rights reserved.",
 
   "Home": "الرئيسية",
   "Post Ad": "أضف إعلاناً",
