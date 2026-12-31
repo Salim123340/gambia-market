@@ -155,3 +155,72 @@ export function UserAvatar({
     </div>
   );
 }
+
+type UserIdentityProps = {
+  fullName?: string | null;
+  avatarUrl?: string | null;
+  role?: string | null;
+  isVerified?: boolean | null;
+  size?: number; // avatar size
+  badgeSize?: "sm" | "md" | "lg";
+  showBadges?: boolean;
+  layout?: "row" | "column";
+  nameWeight?: string;
+  nameSize?: string;
+  className?: string;
+};
+
+export function UserIdentity({
+  fullName,
+  avatarUrl,
+  role,
+  isVerified,
+  size = 36,
+  badgeSize = "sm",
+  showBadges = true,
+  layout = "row",
+  nameWeight = "700",
+  nameSize = "0.9rem",
+  className = "",
+}: UserIdentityProps) {
+  const displayName =
+    fullName && fullName.trim() ? fullName : "Gambia Market Member";
+  const isAdmin = role === "admin";
+  const verified = Boolean(isVerified);
+
+  return (
+    <div
+      className={className}
+      style={{
+        display: "inline-flex",
+        flexDirection: layout === "column" ? "column" : "row",
+        alignItems: layout === "column" ? "flex-start" : "center",
+        gap: layout === "column" ? "6px" : "10px",
+        flexWrap: "wrap",
+      }}
+    >
+      <UserAvatar avatarUrl={avatarUrl} fullName={displayName} size={size} />
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          flexWrap: "wrap",
+        }}
+      >
+        <span
+          style={{
+            fontSize: nameSize,
+            fontWeight: nameWeight,
+            color: "var(--foreground)",
+          }}
+        >
+          {displayName}
+        </span>
+        {showBadges && isAdmin && <AdminBadge size={badgeSize} />}
+        {showBadges && verified && <VerifiedSellerBadge size={badgeSize} />}
+      </div>
+    </div>
+  );
+}
+

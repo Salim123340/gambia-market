@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { UserIdentity } from "@/components/UserBadgesAndAvatar";
 
 export type MarketplaceCategory = {
   id: string;
@@ -22,6 +23,10 @@ export type MarketplaceListing = {
   created_at: string;
   category_name: string;
   city_name: string;
+  seller_name: string;
+  seller_avatar_url: string | null;
+  seller_role: string | null;
+  seller_is_verified: boolean;
 };
 
 type MarketplaceHomeProps = {
@@ -272,6 +277,17 @@ export default function MarketplaceHome({
                   <p className="listing-meta">
                     {listing.city_name} · {listing.category_name}
                   </p>
+                  <div style={{ margin: "6px 0" }}>
+                    <UserIdentity
+                      fullName={listing.seller_name}
+                      avatarUrl={listing.seller_avatar_url}
+                      role={listing.seller_role}
+                      isVerified={listing.seller_is_verified}
+                      size={24}
+                      badgeSize="sm"
+                      nameSize="0.8rem"
+                    />
+                  </div>
                   <time dateTime={listing.created_at}>
                     {formatRelativeTime(listing.created_at, currentMinute)}
                   </time>

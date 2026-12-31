@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { UserIdentity } from "@/components/UserBadgesAndAvatar";
 
 export type ListingComment = {
   id: string;
@@ -10,6 +11,9 @@ export type ListingComment = {
   body: string;
   created_at: string;
   author_name: string;
+  author_avatar_url: string | null;
+  author_role: string | null;
+  author_is_verified: boolean;
   parent_id: string | null;
   replies?: ListingComment[];
 };
@@ -19,6 +23,9 @@ type ListingCommentsProps = {
   sellerId: string;
   currentUserId: string | null;
   currentUserName: string;
+  currentUserAvatarUrl?: string | null;
+  currentUserRole?: string | null;
+  currentUserIsVerified?: boolean;
   initialComments: ListingComment[];
 };
 
@@ -38,6 +45,9 @@ export default function ListingComments({
   sellerId,
   currentUserId,
   currentUserName,
+  currentUserAvatarUrl,
+  currentUserRole,
+  currentUserIsVerified,
   initialComments,
 }: ListingCommentsProps) {
   const [comments, setComments] = useState<ListingComment[]>(() => {
@@ -93,6 +103,9 @@ export default function ListingComments({
       const newComment: ListingComment = {
         ...data,
         author_name: currentUserName,
+        author_avatar_url: currentUserAvatarUrl ?? null,
+        author_role: currentUserRole ?? "user",
+        author_is_verified: Boolean(currentUserIsVerified),
         parent_id: data.parent_id ?? null,
         replies: [],
       };
@@ -131,6 +144,9 @@ export default function ListingComments({
       const newReply: ListingComment = {
         ...data,
         author_name: currentUserName,
+        author_avatar_url: currentUserAvatarUrl ?? null,
+        author_role: currentUserRole ?? "user",
+        author_is_verified: Boolean(currentUserIsVerified),
         replies: [],
       };
 
@@ -200,9 +216,17 @@ export default function ListingComments({
         key={comment.id}
       >
         <div>
-          <div className="comment-author-info">
-            <strong>{comment.author_name}</strong>
-            {isSeller && <span className="seller-badge">Seller</span>}
+          <div className="comment-author-info" style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <UserIdentity
+              fullName={comment.author_name}
+              avatarUrl={comment.author_avatar_url}
+              role={comment.author_role}
+              isVerified={comment.author_is_verified}
+              size={30}
+              badgeSize="sm"
+              nameSize="0.9rem"
+            />
+            {isSeller && <span className="seller-badge" style={{ fontSize: "0.75rem", padding: "2px 8px", borderRadius: "999px", background: "var(--primary, #0284c7)", color: "#fff", fontWeight: 700 }}>Seller</span>}
           </div>
           <time dateTime={comment.created_at}>
             {formatCommentDate(comment.created_at)}

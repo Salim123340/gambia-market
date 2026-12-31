@@ -21,6 +21,14 @@ function getRelationName(relation: unknown) {
   return "";
 }
 
+function getRelation(relation: unknown): Record<string, unknown> | null {
+  if (Array.isArray(relation)) {
+    const first = relation[0];
+    return first && typeof first === "object" ? (first as Record<string, unknown>) : null;
+  }
+  return relation && typeof relation === "object" ? (relation as Record<string, unknown>) : null;
+}
+
 async function HomeContent() {
   let listings: MarketplaceListing[] = [];
   let categories: MarketplaceCategory[] = [];
@@ -32,7 +40,7 @@ async function HomeContent() {
       supabase
         .from("listings")
         .select(
-          "id,title,price_gmd,images,created_at,category:categories(name),city:cities(name)",
+          "id,title,price_gmd,images,created_at,category:categories(name),city:cities(name),seller:profiles(id,full_name,avatar_url,role,is_verified)",
         )
         .eq("status", "active")
         .eq("is_hidden", false)
@@ -64,15 +72,27 @@ async function HomeContent() {
     }
 
     listings = (listingsResult.data ?? []).map(
-      (listing) => ({
-        id: listing.id,
-        title: listing.title,
-        price_gmd: Number(listing.price_gmd),
-        images: listing.images ?? [],
-        created_at: listing.created_at,
-        category_name: getRelationName(listing.category) || "Uncategorized",
-        city_name: getRelationName(listing.city) || "Unknown",
-      }),
+      (listing) => {
+        const sellerRef = getRelation(listing.seller);
+        return {
+          id: listing.id,
+          title: listing.title,
+          price_gmd: Number(listing.price_gmd),
+          images: listing.images ?? [],
+          created_at: listing.created_at,
+          category_name: getRelationName(listing.category) || "Uncategorized",
+          city_name: getRelationName(listing.city) || "Unknown",
+          seller_name:
+            typeof sellerRef?.full_name === "string" && sellerRef.full_name.trim()
+              ? sellerRef.full_name
+              : "Gambia Market seller",
+          seller_avatar_url:
+            typeof sellerRef?.avatar_url === "string" ? sellerRef.avatar_url : null,
+          seller_role:
+            typeof sellerRef?.role === "string" ? sellerRef.role : "user",
+          seller_is_verified: Boolean(sellerRef?.is_verified),
+        };
+      },
     );
     categories = categoriesResult.data ?? [];
     cities = citiesResult.data ?? [];

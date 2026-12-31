@@ -7,6 +7,7 @@ import ListingActions from "./ListingActions";
 import ListingComments, { type ListingComment } from "./ListingComments";
 import ReportListing from "./ReportListing";
 import ListingGallery from "./ListingGallery";
+import { UserAvatar, AdminBadge, VerifiedSellerBadge, UserIdentity } from "@/components/UserBadgesAndAvatar";
 
 type Relation = Record<string, unknown>;
 
@@ -113,7 +114,7 @@ async function ListingDetailContent({
   const listingResult = await supabase
     .from("listings")
     .select(
-      "id,seller_id,title,description,price_gmd,images,phone,condition,status,created_at,category:categories(name),city:cities(name),seller:profiles(id,full_name,is_verified,created_at)",
+      "id,seller_id,title,description,price_gmd,images,phone,condition,status,created_at,category:categories(name),city:cities(name),seller:profiles(id,full_name,avatar_url,role,is_verified,created_at)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -134,6 +135,10 @@ async function ListingDetailContent({
     typeof seller?.full_name === "string" && seller.full_name.trim()
       ? seller.full_name
       : "Gambia Market seller";
+  const sellerAvatarUrl =
+    typeof seller?.avatar_url === "string" ? seller.avatar_url : null;
+  const sellerRole =
+    typeof seller?.role === "string" ? seller.role : "user";
   const sellerJoined =
     typeof seller?.created_at === "string"
       ? formatDate(seller.created_at)
@@ -143,7 +148,7 @@ async function ListingDetailContent({
   const commentsResult = await supabase
     .from("listing_comments")
     .select(
-      "id,user_id,body,created_at,parent_id,author:profiles(full_name)",
+      "id,user_id,body,created_at,parent_id,author:profiles(full_name,avatar_url,role,is_verified)",
     )
     .eq("listing_id", id)
     .order("created_at", { ascending: true });
@@ -152,6 +157,16 @@ async function ListingDetailContent({
     throw new Error(
       `Unable to load comments: ${commentsResult.error.message}`,
     );
+  }
+
+  let currentUserProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
+  if (user) {
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("full_name,avatar_url,role,is_verified")
+      .eq("id", user.id)
+      .maybeSingle();
+    currentUserProfile = prof;
   }
 
   const comments: ListingComment[] = (commentsResult.data ?? []).map(
@@ -167,16 +182,24 @@ async function ListingDetailContent({
           typeof author?.full_name === "string" && author.full_name.trim()
             ? author.full_name
             : "Gambia Market member",
+        author_avatar_url:
+          typeof author?.avatar_url === "string" ? author.avatar_url : null,
+        author_role:
+          typeof author?.role === "string" ? author.role : "user",
+        author_is_verified: Boolean(author?.is_verified),
       };
     },
   );
 
   const images: string[] = listing.images ?? [];
   const currentUserName =
-    typeof user?.user_metadata.full_name === "string" &&
-    user.user_metadata.full_name.trim()
-      ? user.user_metadata.full_name
-      : "You";
+    typeof currentUserProfile?.full_name === "string" &&
+    currentUserProfile.full_name.trim()
+      ? currentUserProfile.full_name
+      : (typeof user?.user_metadata.full_name === "string" && user.user_metadata.full_name.trim() ? user.user_metadata.full_name : "You");
+  const currentUserAvatarUrl = typeof currentUserProfile?.avatar_url === "string" ? currentUserProfile.avatar_url : null;
+  const currentUserRole = typeof currentUserProfile?.role === "string" ? currentUserProfile.role : "user";
+  const currentUserIsVerified = Boolean(currentUserProfile?.is_verified);
 
   return (
     <main className="detail-page">
@@ -205,13 +228,18 @@ async function ListingDetailContent({
 
           <aside className="seller-card">
             <h2>Seller</h2>
-            <div className="seller-name">
-              <strong>{sellerName}</strong>
-              {isVerified && (
-                <span className="trusted-badge">Trusted Seller</span>
-              )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}>
+              <UserIdentity
+                fullName={sellerName}
+                avatarUrl={sellerAvatarUrl}
+                role={sellerRole}
+                isVerified={isVerified}
+                size={48}
+                badgeSize="sm"
+                nameSize="1.05rem"
+              />
+              <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "2px 0 0" }}>Joined {sellerJoined}</p>
             </div>
-            <p>Joined {sellerJoined}</p>
 
             <ListingActions
               listingId={listing.id}
@@ -235,6 +263,9 @@ async function ListingDetailContent({
           sellerId={listing.seller_id}
           currentUserId={user?.id ?? null}
           currentUserName={currentUserName}
+          currentUserAvatarUrl={currentUserAvatarUrl}
+          currentUserRole={currentUserRole}
+          currentUserIsVerified={currentUserIsVerified}
           initialComments={comments}
         />
       </div>

@@ -8,7 +8,7 @@ import { getCurrentLocale } from "@/lib/locale";
 import { translate } from "@/lib/translations";
 import UiTranslator from "./UiTranslator";
 import LanguageToggle from "./LanguageToggle";
-import { UserAvatar, AdminBadge, VerifiedSellerBadge } from "@/components/UserBadgesAndAvatar";
+import { UserAvatar, AdminBadge, VerifiedSellerBadge, UserIdentity } from "@/components/UserBadgesAndAvatar";
 
 export const metadata: Metadata = {
   title: "Gambia Market",
@@ -24,10 +24,10 @@ async function SiteHeader() {
   } = await supabase.auth.getUser();
 
   let isAdmin = false;
-  let userProfile: { full_name?: string | null; avatar_url?: string | null; is_verified?: boolean } | null = null;
+  let userProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
 
   if (user) {
-    const [{ data: role }, { data: profile }] = await Promise.all([
+    const [{ data: roleData }, { data: profile }] = await Promise.all([
       supabase
         .from("user_roles")
         .select("role")
@@ -35,11 +35,11 @@ async function SiteHeader() {
         .maybeSingle(),
       supabase
         .from("profiles")
-        .select("full_name,avatar_url,is_verified")
+        .select("full_name,avatar_url,role,is_verified")
         .eq("id", user.id)
         .maybeSingle(),
     ]);
-    isAdmin = role?.role === "admin";
+    isAdmin = roleData?.role === "admin" || profile?.role === "admin";
     userProfile = profile;
   }
 
@@ -58,9 +58,21 @@ async function SiteHeader() {
         <Link href="/listings/new">{translate(locale, "Post Ad")}</Link>
         <Link href="/commission">{translate(locale, "Commission")}</Link>
         <Link href={user ? "/profile" : "/login"}>
-          {user
-            ? translate(locale, "My Profile")
-            : translate(locale, "Login")}
+          {user && userProfile ? (
+            <UserIdentity
+              fullName={userProfile.full_name}
+              avatarUrl={userProfile.avatar_url}
+              role={userProfile.role}
+              isVerified={userProfile.is_verified}
+              size={28}
+              badgeSize="sm"
+              nameSize="0.85rem"
+            />
+          ) : user ? (
+            translate(locale, "My Profile")
+          ) : (
+            translate(locale, "Login")
+          )}
         </Link>
         {isAdmin && <Link href="/admin">{translate(locale, "Admin")}</Link>}
         <LanguageToggle locale={locale} />
