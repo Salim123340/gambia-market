@@ -131,12 +131,12 @@ async function ListingDetailContent({
   const category = getRelation(listing.category);
   const city = getRelation(listing.city);
 
-  let sellerProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null } | null = null;
+  let sellerProfile: { full_name?: string | null; avatar_url?: string | null; created_at?: string | null } | null = null;
   if (listing.seller_id) {
     try {
       const { data } = await supabase
         .from("profiles")
-        .select("full_name, avatar_url, role")
+        .select("full_name, avatar_url, created_at")
         .eq("id", listing.seller_id)
         .maybeSingle();
       sellerProfile = data;
@@ -145,17 +145,16 @@ async function ListingDetailContent({
     }
   }
 
-  let sellerRole = sellerProfile?.role || "user";
-  if (sellerRole !== "admin" && listing.seller_id) {
+  let isAdmin = false;
+  if (listing.seller_id) {
     try {
       const { data: roleData } = await supabase
         .from("user_roles")
         .select("role")
         .eq("user_id", listing.seller_id)
+        .eq("role", "admin")
         .maybeSingle();
-      if (roleData?.role === "admin") {
-        sellerRole = "admin";
-      }
+      isAdmin = !!roleData;
     } catch {
       // safe fallback
     }
@@ -164,9 +163,11 @@ async function ListingDetailContent({
   const sellerName = sellerProfile?.full_name || "Gambia Market seller";
   const sellerAvatarUrl = sellerProfile?.avatar_url || null;
   const sellerJoined =
-    typeof listing.created_at === "string"
-      ? formatDate(listing.created_at)
-      : "Unknown";
+    typeof sellerProfile?.created_at === "string"
+      ? formatDate(sellerProfile.created_at)
+      : (typeof listing.created_at === "string"
+        ? formatDate(listing.created_at)
+        : "Unknown");
 
   const commentsResult = await supabase
     .from("listing_comments")
@@ -188,16 +189,29 @@ async function ListingDetailContent({
   );
 
   let commentProfileMap = new Map<string, Record<string, unknown>>();
+  let commentAdminUserIds = new Set<string>();
   if (commentUserIds.length > 0) {
     try {
-      const { data: commentProfiles } = await supabase
-        .from("profiles")
-        .select("id,full_name,avatar_url,role,is_verified")
-        .in("id", commentUserIds);
+      const [{ data: commentProfiles }, { data: adminRoles }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("id,full_name,avatar_url,created_at")
+          .in("id", commentUserIds),
+        supabase
+          .from("user_roles")
+          .select("user_id")
+          .eq("role", "admin")
+          .in("user_id", commentUserIds)
+      ]);
 
       if (commentProfiles) {
         for (const p of commentProfiles) {
           commentProfileMap.set(p.id, p);
+        }
+      }
+      if (adminRoles) {
+        for (const r of adminRoles) {
+          commentAdminUserIds.add(r.user_id);
         }
       }
     } catch {
@@ -205,15 +219,25 @@ async function ListingDetailContent({
     }
   }
 
-  let currentUserProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
+  let currentUserProfile: { full_name?: string | null; avatar_url?: string | null; created_at?: string | null } | null = null;
+  let currentUserIsAdmin = false;
   if (user) {
     try {
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("full_name,avatar_url,role,is_verified")
-        .eq("id", user.id)
-        .single();
+      const [{ data: prof }, { data: userRoleData }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("full_name,avatar_url,created_at")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .maybeSingle(),
+      ]);
       currentUserProfile = prof;
+      currentUserIsAdmin = !!userRoleData;
     } catch {
       currentUserProfile = null;
     }
@@ -222,6 +246,7 @@ async function ListingDetailContent({
   const comments: ListingComment[] = rawComments.map(
     (comment) => {
       const author = comment.user_id ? commentProfileMap.get(comment.user_id) : null;
+      const isCommentAdmin = comment.user_id ? commentAdminUserIds.has(comment.user_id) : false;
       return {
         id: comment.id,
         user_id: comment.user_id,
@@ -234,9 +259,8 @@ async function ListingDetailContent({
             : "Gambia Market member",
         author_avatar_url:
           typeof author?.avatar_url === "string" ? author.avatar_url : null,
-        author_role:
-          typeof author?.role === "string" ? author.role : "user",
-        author_is_verified: Boolean(author?.is_verified),
+        author_role: isCommentAdmin ? "admin" : "user",
+        author_is_verified: false,
       };
     },
   );
@@ -248,8 +272,8 @@ async function ListingDetailContent({
       ? currentUserProfile.full_name
       : (typeof user?.user_metadata.full_name === "string" && user.user_metadata.full_name.trim() ? user.user_metadata.full_name : "You");
   const currentUserAvatarUrl = typeof currentUserProfile?.avatar_url === "string" ? currentUserProfile.avatar_url : null;
-  const currentUserRole = typeof currentUserProfile?.role === "string" ? currentUserProfile.role : "user";
-  const currentUserIsVerified = Boolean(currentUserProfile?.is_verified);
+  const currentUserRole = currentUserIsAdmin ? "admin" : "user";
+  const currentUserIsVerified = false;
 
   return (
     <main className="detail-page">
@@ -289,7 +313,7 @@ async function ListingDetailContent({
                   <p style={{ fontWeight: "700", fontSize: "1.05rem", color: "var(--foreground)", margin: 0 }}>
                     {sellerProfile?.full_name || "Gambia Market seller"}
                   </p>
-                  {sellerRole === "admin" && <AdminBadge size="sm" />}
+                  {isAdmin && <AdminBadge size="sm" />}
                 </div>
                 <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "2px 0 0" }}>Joined {sellerJoined}</p>
               </div>

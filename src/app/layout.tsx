@@ -24,7 +24,7 @@ async function SiteHeader() {
   } = await supabase.auth.getUser();
 
   let isAdmin = false;
-  let userProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
+  let userProfile: { full_name?: string | null; avatar_url?: string | null; created_at?: string | null } | null = null;
 
   if (user) {
     const [{ data: roleData }, { data: profile }] = await Promise.all([
@@ -32,14 +32,15 @@ async function SiteHeader() {
         .from("user_roles")
         .select("role")
         .eq("user_id", user.id)
+        .eq("role", "admin")
         .maybeSingle(),
       supabase
         .from("profiles")
-        .select("full_name,avatar_url,role,is_verified")
+        .select("full_name,avatar_url,created_at")
         .eq("id", user.id)
         .maybeSingle(),
     ]);
-    isAdmin = roleData?.role === "admin" || profile?.role === "admin";
+    isAdmin = !!roleData;
     userProfile = profile;
   }
 
@@ -62,8 +63,8 @@ async function SiteHeader() {
             <UserIdentity
               fullName={userProfile.full_name}
               avatarUrl={userProfile.avatar_url}
-              role={userProfile.role}
-              isVerified={userProfile.is_verified}
+              role={isAdmin ? "admin" : "user"}
+              isVerified={false}
               size={28}
               badgeSize="sm"
               nameSize="0.85rem"
