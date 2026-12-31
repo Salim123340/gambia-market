@@ -114,7 +114,7 @@ async function ListingDetailContent({
   const listingResult = await supabase
     .from("listings")
     .select(
-      "id,seller_id,title,description,price_gmd,images,phone,condition,status,created_at,category:categories(name),city:cities(name),seller:profiles(id,full_name,avatar_url,role,is_verified,created_at)",
+      "id,seller_id,title,description,price_gmd,images,phone,condition,status,created_at,category:categories(name),city:cities(name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -130,7 +130,21 @@ async function ListingDetailContent({
   const listing = listingResult.data;
   const category = getRelation(listing.category);
   const city = getRelation(listing.city);
-  const seller = getRelation(listing.seller);
+
+  let seller: Record<string, unknown> | null = null;
+  if (listing.seller_id) {
+    try {
+      const { data: sellerProfile } = await supabase
+        .from("profiles")
+        .select("id,full_name,avatar_url,role,is_verified,created_at")
+        .eq("id", listing.seller_id)
+        .single();
+      seller = sellerProfile;
+    } catch {
+      seller = null;
+    }
+  }
+
   const sellerName =
     typeof seller?.full_name === "string" && seller.full_name.trim()
       ? seller.full_name
@@ -148,7 +162,7 @@ async function ListingDetailContent({
   const commentsResult = await supabase
     .from("listing_comments")
     .select(
-      "id,user_id,body,created_at,parent_id,author:profiles(full_name,avatar_url,role,is_verified)",
+      "id,user_id,body,created_at,parent_id",
     )
     .eq("listing_id", id)
     .order("created_at", { ascending: true });
@@ -159,19 +173,46 @@ async function ListingDetailContent({
     );
   }
 
-  let currentUserProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
-  if (user) {
-    const { data: prof } = await supabase
-      .from("profiles")
-      .select("full_name,avatar_url,role,is_verified")
-      .eq("id", user.id)
-      .maybeSingle();
-    currentUserProfile = prof;
+  const rawComments = commentsResult.data ?? [];
+  const commentUserIds = Array.from(
+    new Set(rawComments.map((c) => c.user_id).filter(Boolean))
+  );
+
+  let commentProfileMap = new Map<string, Record<string, unknown>>();
+  if (commentUserIds.length > 0) {
+    try {
+      const { data: commentProfiles } = await supabase
+        .from("profiles")
+        .select("id,full_name,avatar_url,role,is_verified")
+        .in("id", commentUserIds);
+
+      if (commentProfiles) {
+        for (const p of commentProfiles) {
+          commentProfileMap.set(p.id, p);
+        }
+      }
+    } catch {
+      // non-blocking
+    }
   }
 
-  const comments: ListingComment[] = (commentsResult.data ?? []).map(
+  let currentUserProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null; is_verified?: boolean } | null = null;
+  if (user) {
+    try {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("full_name,avatar_url,role,is_verified")
+        .eq("id", user.id)
+        .single();
+      currentUserProfile = prof;
+    } catch {
+      currentUserProfile = null;
+    }
+  }
+
+  const comments: ListingComment[] = rawComments.map(
     (comment) => {
-      const author = getRelation(comment.author);
+      const author = comment.user_id ? commentProfileMap.get(comment.user_id) : null;
       return {
         id: comment.id,
         user_id: comment.user_id,
