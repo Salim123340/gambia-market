@@ -138,7 +138,7 @@ async function ListingDetailContent({
         .from("profiles")
         .select("id,full_name,avatar_url,role,is_verified,created_at")
         .eq("id", listing.seller_id)
-        .single();
+        .maybeSingle();
       seller = sellerProfile;
     } catch {
       seller = null;

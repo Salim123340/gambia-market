@@ -80,7 +80,7 @@ async function HomeContent() {
     if (sellerIds.length > 0) {
       const { data: profilesData } = await supabase
         .from("profiles")
-        .select("id, full_name, avatar_url, role, is_verified")
+        .select("id, full_name, avatar_url, role, is_verified, created_at")
         .in("id", sellerIds);
 
       if (profilesData) {
