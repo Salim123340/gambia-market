@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   useMemo,
   useState,
+  useEffect,
   useSyncExternalStore,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -116,12 +118,24 @@ export default function AdminDashboard({
   const [localReports, setLocalReports] = useState(reports);
   const [localListings, setLocalListings] = useState(listings);
   const [pendingId, setPendingId] = useState("");
+  const [selectedReceiptUrl, setSelectedReceiptUrl] = useState<string | null>(null);
+  const [selectedReceiptAlt, setSelectedReceiptAlt] = useState<string>("");
+  const [receiptZoom, setReceiptZoom] = useState(1);
   const locale = useSyncExternalStore(
     subscribeToLocale,
     getLocaleSnapshot,
     getServerLocaleSnapshot,
   );
   const moderationListings = localListings;
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setSelectedReceiptUrl(null);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
   const visibleListings = useMemo(() => {
     const keyword = search.trim().toLowerCase();
     return moderationListings.filter((listing) => {
@@ -497,13 +511,40 @@ export default function AdminDashboard({
 
                 return (
                   <article className="admin-card" key={receipt.id}>
-                    <Image
-                      className="receipt-preview"
-                      src={receipt.receipt_url}
-                      alt={`Receipt from ${receipt.seller_name}`}
-                      width={150}
-                      height={180}
-                    />
+                    <div
+                      style={{ position: "relative", cursor: "pointer" }}
+                      onClick={() => {
+                        setSelectedReceiptUrl(receipt.receipt_url);
+                        setSelectedReceiptAlt(`Receipt from ${receipt.seller_name}`);
+                        setReceiptZoom(1);
+                      }}
+                      title={locale === "ar" ? "عرض الإيصال بالحجم الكامل" : "View Full Receipt"}
+                    >
+                      <Image
+                        className="receipt-preview"
+                        src={receipt.receipt_url}
+                        alt={`Receipt from ${receipt.seller_name}`}
+                        width={150}
+                        height={180}
+                      />
+                      <div
+                        style={{
+                          position: "absolute",
+                          bottom: "6px",
+                          left: "6px",
+                          right: "6px",
+                          background: "rgba(0, 0, 0, 0.7)",
+                          color: "#fff",
+                          fontSize: "0.75rem",
+                          padding: "4px 6px",
+                          borderRadius: "4px",
+                          textAlign: "center",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {locale === "ar" ? "تكبير الإيصال" : "View Full Receipt"}
+                      </div>
+                    </div>
                     <div>
                       <p className="admin-status">{receipt.status}</p>
                       <div style={{ margin: "8px 0" }}>
@@ -650,7 +691,16 @@ export default function AdminDashboard({
                   <p className="admin-status">
                     {listing.is_hidden ? "hidden" : listing.status}
                   </p>
-                  <h3>{listing.title}</h3>
+                  <h3>
+                    <Link
+                      href={`/listings/${listing.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ color: "inherit", textDecoration: "underline" }}
+                    >
+                      {listing.title}
+                    </Link>
+                  </h3>
                   <p>
                     {formatGmd(listing.price_gmd)} · {listing.category_name} ·{" "}
                     {listing.city_name}
@@ -661,6 +711,15 @@ export default function AdminDashboard({
                   </p>
                 </div>
                 <div className="admin-actions">
+                  <Link
+                    className="call-button"
+                    href={`/listings/${listing.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ padding: "8px 12px", fontSize: "0.85rem", borderRadius: "8px", background: "#0284c7", color: "#fff", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                  >
+                    {locale === "ar" ? "معاينة الإعلان" : "View / Inspect Ad"}
+                  </Link>
                   {listing.status === "sold" && !listing.has_commission_receipt && listing.seller_phone && (
                     <a
                       className="whatsapp-button"
@@ -719,12 +778,37 @@ export default function AdminDashboard({
                 <article className="report-row" key={report.id} style={{ display: "block" }}>
                   <div style={{ marginBottom: "12px" }}>
                     <p className="admin-status">{report.status}</p>
-                    <h3>{report.listing_title}</h3>
+                    <h3>
+                      <Link
+                        href={`/listings/${report.listing_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ color: "inherit", textDecoration: "underline" }}
+                      >
+                        {report.listing_title}
+                      </Link>
+                    </h3>
+                    <div style={{ display: "flex", gap: "8px", margin: "6px 0", flexWrap: "wrap" }}>
+                      <Link
+                        className="call-button"
+                        href={`/listings/${report.listing_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ padding: "4px 10px", fontSize: "0.8rem", borderRadius: "6px", background: "#0284c7", color: "#fff", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                      >
+                        {locale === "ar" ? "معاينة الإعلان المبلغ عنه" : "Inspect Reported Listing"}
+                      </Link>
+                    </div>
                     <p>
-                      <strong>{report.reason}</strong> · Reported by {report.reporter_name}
+                      <strong>Violation Reason:</strong> {report.reason}
+                    </p>
+                    <p>
+                      <strong>Reporter Details:</strong> {report.reporter_name}
                       {report.reporter_phone && ` (${report.reporter_phone})`}
                     </p>
-                    <p>{report.details}</p>
+                    <p>
+                      <strong>Violation Details:</strong> {report.details}
+                    </p>
                     {report.admin_reply && (
                       <p style={{ background: "#f0fdf4", padding: "8px 12px", borderRadius: "6px", color: "#166534", marginTop: "8px" }}>
                         <strong>Admin Reply:</strong> {report.admin_reply}

@@ -111,10 +111,25 @@ async function ListingDetailContent({
     data: { user },
   } = await supabase.auth.getUser();
 
+  let isAdmin = false;
+  if (user) {
+    try {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      isAdmin = !!roleData;
+    } catch {
+      isAdmin = false;
+    }
+  }
+
   const listingResult = await supabase
     .from("listings")
     .select(
-      "id,seller_id,title,description,price_gmd,images,phone,condition,status,created_at,category:categories(name),city:cities(name)",
+      "id,seller_id,title,description,price_gmd,images,phone,condition,status,is_hidden,created_at,category:categories(name),city:cities(name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -128,6 +143,9 @@ async function ListingDetailContent({
   if (!listingResult.data) notFound();
 
   const listing = listingResult.data;
+  if (listing.is_hidden && !isAdmin && user?.id !== listing.seller_id) {
+    notFound();
+  }
   const category = getRelation(listing.category);
   const city = getRelation(listing.city);
 
@@ -142,21 +160,6 @@ async function ListingDetailContent({
       sellerProfile = data;
     } catch {
       sellerProfile = null;
-    }
-  }
-
-  let isAdmin = false;
-  if (listing.seller_id) {
-    try {
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", listing.seller_id)
-        .eq("role", "admin")
-        .maybeSingle();
-      isAdmin = !!roleData;
-    } catch {
-      // safe fallback
     }
   }
 
