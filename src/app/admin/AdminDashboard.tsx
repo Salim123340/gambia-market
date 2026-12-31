@@ -904,6 +904,97 @@ export default function AdminDashboard({
           </div>
         </section>
       )}
-    </main>
+      {selectedReceiptUrl && (
+      <div
+        className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center p-4 select-none"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setSelectedReceiptUrl(null);
+            setReceiptZoom(1);
+          }
+        }}
+      >
+        {/* Top bar controls */}
+        <div className="absolute top-4 right-4 flex items-center gap-3 z-10">
+          <a
+            href={selectedReceiptUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-1.5 rounded bg-white/20 hover:bg-white/30 text-white text-sm font-semibold transition"
+          >
+            {locale === "ar" ? "فتح الصورة في تبويب جديد" : "Open Image in New Tab"}
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setReceiptZoom((prev) => Math.min(prev + 0.5, 3));
+            }}
+            className="px-3 py-1.5 rounded bg-white/20 hover:bg-white/30 text-white text-sm font-semibold transition"
+            title="Zoom In"
+          >
+            {locale === "ar" ? "تكبير (+)" : "Zoom In (+)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setReceiptZoom((prev) => Math.max(prev - 0.5, 1));
+            }}
+            className="px-3 py-1.5 rounded bg-white/20 hover:bg-white/30 text-white text-sm font-semibold transition"
+            title="Zoom Out"
+          >
+            {locale === "ar" ? "تصغير (-)" : "Zoom Out (-)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedReceiptUrl(null);
+              setReceiptZoom(1);
+            }}
+            className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white text-xl font-bold transition"
+            aria-label="Close modal"
+          >
+            &times;
+          </button>
+        </div>
+
+        {/* Main Image Container */}
+        <div
+          className="w-full h-full flex items-center justify-center p-8 overflow-auto"
+          onClick={() => {
+            setReceiptZoom((prev) => (prev === 1 ? 1.5 : prev === 1.5 ? 2 : 1));
+          }}
+        >
+          <div
+            className="relative transition-transform duration-200 ease-out flex items-center justify-center"
+            style={{
+              transform: `scale(${receiptZoom})`,
+              transformOrigin: "center center",
+              cursor: receiptZoom > 1 ? "zoom-out" : "zoom-in",
+              maxWidth: "90vw",
+              maxHeight: "85vh",
+              width: "100%",
+              height: "100%",
+            }}
+          >
+            <Image
+              src={selectedReceiptUrl}
+              alt={selectedReceiptAlt || "Receipt"}
+              fill
+              className="object-contain"
+              sizes="100vw"
+              priority
+            />
+          </div>
+        </div>
+
+        {/* Bottom Hint */}
+        <div className="absolute bottom-4 left-0 right-0 text-center text-white/70 text-xs pointer-events-none z-10">
+          {locale === "ar"
+            ? "اضغط على مفتاح Esc للإغلاق، أو انقر على الصورة لتكبيرها، أو استخدم أزرار الزوم بالأعلى."
+            : "Press Escape to close, click image to zoom, or use the zoom buttons above."}
+        </div>
+      </div>
+    )}
+  </main>
   );
 }
