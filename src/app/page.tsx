@@ -40,7 +40,7 @@ async function HomeContent() {
       supabase
         .from("listings")
         .select(
-          "id,title,price_gmd,images,created_at,category:categories(name),city:cities(name),seller:profiles(id,full_name,avatar_url,role,is_verified)",
+          "id,seller_id,title,price_gmd,images,created_at,category:categories(name),city:cities(name)",
         )
         .eq("status", "active")
         .eq("is_hidden", false)
@@ -71,29 +71,46 @@ async function HomeContent() {
       throw new Error(`Unable to load cities: ${citiesResult.error.message}`);
     }
 
-    listings = (listingsResult.data ?? []).map(
-      (listing) => {
-        const sellerRef = getRelation(listing.seller);
-        return {
-          id: listing.id,
-          title: listing.title,
-          price_gmd: Number(listing.price_gmd),
-          images: listing.images ?? [],
-          created_at: listing.created_at,
-          category_name: getRelationName(listing.category) || "Uncategorized",
-          city_name: getRelationName(listing.city) || "Unknown",
-          seller_name:
-            typeof sellerRef?.full_name === "string" && sellerRef.full_name.trim()
-              ? sellerRef.full_name
-              : "Gambia Market seller",
-          seller_avatar_url:
-            typeof sellerRef?.avatar_url === "string" ? sellerRef.avatar_url : null,
-          seller_role:
-            typeof sellerRef?.role === "string" ? sellerRef.role : "user",
-          seller_is_verified: Boolean(sellerRef?.is_verified),
-        };
-      },
+    const rawListings = listingsResult.data ?? [];
+    const sellerIds = Array.from(
+      new Set(rawListings.map((l) => l.seller_id).filter(Boolean))
     );
+
+    let profileMap = new Map<string, Record<string, unknown>>();
+    if (sellerIds.length > 0) {
+      const { data: profilesData } = await supabase
+        .from("profiles")
+        .select("id, full_name, avatar_url, role, is_verified")
+        .in("id", sellerIds);
+
+      if (profilesData) {
+        for (const profile of profilesData) {
+          profileMap.set(profile.id, profile);
+        }
+      }
+    }
+
+    listings = rawListings.map((listing) => {
+      const sellerRef = listing.seller_id ? profileMap.get(listing.seller_id) : null;
+      return {
+        id: listing.id,
+        title: listing.title,
+        price_gmd: Number(listing.price_gmd),
+        images: listing.images ?? [],
+        created_at: listing.created_at,
+        category_name: getRelationName(listing.category) || "Uncategorized",
+        city_name: getRelationName(listing.city) || "Unknown",
+        seller_name:
+          typeof sellerRef?.full_name === "string" && sellerRef.full_name.trim()
+            ? sellerRef.full_name
+            : "Gambia Market seller",
+        seller_avatar_url:
+          typeof sellerRef?.avatar_url === "string" ? sellerRef.avatar_url : null,
+        seller_role:
+          typeof sellerRef?.role === "string" ? sellerRef.role : "user",
+        seller_is_verified: Boolean(sellerRef?.is_verified),
+      };
+    });
     categories = categoriesResult.data ?? [];
     cities = citiesResult.data ?? [];
   } catch (error) {
@@ -116,3 +133,4 @@ export default function Home() {
     </Suspense>
   );
 }
+
