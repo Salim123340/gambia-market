@@ -74,17 +74,32 @@ async function HomeContent() {
     const rawListings = listingsResult.data ?? [];
     listings = await Promise.all(
       rawListings.map(async (listing) => {
-        let sellerProfile: { full_name?: string | null; avatar_url?: string | null } | null = null;
+        let sellerProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null } | null = null;
         if (listing.seller_id) {
           try {
             const { data } = await supabase
               .from("profiles")
-              .select("full_name, avatar_url")
+              .select("full_name, avatar_url, role")
               .eq("id", listing.seller_id)
               .maybeSingle();
             sellerProfile = data;
           } catch {
             sellerProfile = null;
+          }
+        }
+        let sellerRole = sellerProfile?.role || "user";
+        if (sellerRole !== "admin" && listing.seller_id) {
+          try {
+            const { data: roleData } = await supabase
+              .from("user_roles")
+              .select("role")
+              .eq("user_id", listing.seller_id)
+              .maybeSingle();
+            if (roleData?.role === "admin") {
+              sellerRole = "admin";
+            }
+          } catch {
+            // safe fallback
           }
         }
         return {
@@ -97,6 +112,7 @@ async function HomeContent() {
           city_name: getRelationName(listing.city) || "Unknown",
           seller_name: sellerProfile?.full_name || "Gambia Market seller",
           seller_avatar_url: sellerProfile?.avatar_url || null,
+          seller_role: sellerRole,
         };
       })
     );

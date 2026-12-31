@@ -131,17 +131,33 @@ async function ListingDetailContent({
   const category = getRelation(listing.category);
   const city = getRelation(listing.city);
 
-  let sellerProfile: { full_name?: string | null; avatar_url?: string | null } | null = null;
+  let sellerProfile: { full_name?: string | null; avatar_url?: string | null; role?: string | null } | null = null;
   if (listing.seller_id) {
     try {
       const { data } = await supabase
         .from("profiles")
-        .select("full_name, avatar_url")
+        .select("full_name, avatar_url, role")
         .eq("id", listing.seller_id)
         .maybeSingle();
       sellerProfile = data;
     } catch {
       sellerProfile = null;
+    }
+  }
+
+  let sellerRole = sellerProfile?.role || "user";
+  if (sellerRole !== "admin" && listing.seller_id) {
+    try {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", listing.seller_id)
+        .maybeSingle();
+      if (roleData?.role === "admin") {
+        sellerRole = "admin";
+      }
+    } catch {
+      // safe fallback
     }
   }
 
@@ -262,16 +278,19 @@ async function ListingDetailContent({
 
           <aside className="seller-card">
             <h2>Seller</h2>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px", flexWrap: "wrap" }}>
               <UserAvatar
                 avatarUrl={sellerProfile?.avatar_url}
                 fullName={sellerProfile?.full_name}
                 size={48}
               />
               <div>
-                <p style={{ fontWeight: "700", fontSize: "1.05rem", color: "var(--foreground)", margin: 0 }}>
-                  {sellerProfile?.full_name || "Gambia Market seller"}
-                </p>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <p style={{ fontWeight: "700", fontSize: "1.05rem", color: "var(--foreground)", margin: 0 }}>
+                    {sellerProfile?.full_name || "Gambia Market seller"}
+                  </p>
+                  {sellerRole === "admin" && <AdminBadge size="sm" />}
+                </div>
                 <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "2px 0 0" }}>Joined {sellerJoined}</p>
               </div>
             </div>

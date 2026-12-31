@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { UserAvatar } from "@/components/UserBadgesAndAvatar";
+import { UserAvatar, AdminBadge } from "@/components/UserBadgesAndAvatar";
 
 export type MarketplaceCategory = {
   id: string;
@@ -25,6 +25,7 @@ export type MarketplaceListing = {
   city_name: string;
   seller_name: string;
   seller_avatar_url: string | null;
+  seller_role: string;
 };
 
 type MarketplaceHomeProps = {
@@ -275,7 +276,7 @@ export default function MarketplaceHome({
                   <p className="listing-meta">
                     {listing.city_name} · {listing.category_name}
                   </p>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "6px 0" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "6px 0", flexWrap: "wrap" }}>
                     <UserAvatar
                       avatarUrl={listing.seller_avatar_url}
                       fullName={listing.seller_name}
@@ -284,6 +285,7 @@ export default function MarketplaceHome({
                     <span style={{ fontSize: "0.8rem", fontWeight: "700", color: "var(--foreground)" }}>
                       {listing.seller_name}
                     </span>
+                    {listing.seller_role === "admin" && <AdminBadge size="sm" />}
                   </div>
                   <time dateTime={listing.created_at}>
                     {formatRelativeTime(listing.created_at, currentMinute)}
