@@ -131,33 +131,26 @@ async function ListingDetailContent({
   const category = getRelation(listing.category);
   const city = getRelation(listing.city);
 
-  let seller: Record<string, unknown> | null = null;
+  let sellerProfile: { full_name?: string | null; avatar_url?: string | null } | null = null;
   if (listing.seller_id) {
     try {
-      const { data: sellerProfile } = await supabase
+      const { data } = await supabase
         .from("profiles")
-        .select("id,full_name,avatar_url,role,is_verified,created_at")
+        .select("full_name, avatar_url")
         .eq("id", listing.seller_id)
         .maybeSingle();
-      seller = sellerProfile;
+      sellerProfile = data;
     } catch {
-      seller = null;
+      sellerProfile = null;
     }
   }
 
-  const sellerName =
-    typeof seller?.full_name === "string" && seller.full_name.trim()
-      ? seller.full_name
-      : "Gambia Market seller";
-  const sellerAvatarUrl =
-    typeof seller?.avatar_url === "string" ? seller.avatar_url : null;
-  const sellerRole =
-    typeof seller?.role === "string" ? seller.role : "user";
+  const sellerName = sellerProfile?.full_name || "Gambia Market seller";
+  const sellerAvatarUrl = sellerProfile?.avatar_url || null;
   const sellerJoined =
-    typeof seller?.created_at === "string"
-      ? formatDate(seller.created_at)
+    typeof listing.created_at === "string"
+      ? formatDate(listing.created_at)
       : "Unknown";
-  const isVerified = Boolean(seller?.is_verified);
 
   const commentsResult = await supabase
     .from("listing_comments")
@@ -269,17 +262,18 @@ async function ListingDetailContent({
 
           <aside className="seller-card">
             <h2>Seller</h2>
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}>
-              <UserIdentity
-                fullName={sellerName}
-                avatarUrl={sellerAvatarUrl}
-                role={sellerRole}
-                isVerified={isVerified}
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px" }}>
+              <UserAvatar
+                avatarUrl={sellerProfile?.avatar_url}
+                fullName={sellerProfile?.full_name}
                 size={48}
-                badgeSize="sm"
-                nameSize="1.05rem"
               />
-              <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "2px 0 0" }}>Joined {sellerJoined}</p>
+              <div>
+                <p style={{ fontWeight: "700", fontSize: "1.05rem", color: "var(--foreground)", margin: 0 }}>
+                  {sellerProfile?.full_name || "Gambia Market seller"}
+                </p>
+                <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "2px 0 0" }}>Joined {sellerJoined}</p>
+              </div>
             </div>
 
             <ListingActions

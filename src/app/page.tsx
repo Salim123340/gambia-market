@@ -72,45 +72,34 @@ async function HomeContent() {
     }
 
     const rawListings = listingsResult.data ?? [];
-    const sellerIds = Array.from(
-      new Set(rawListings.map((l) => l.seller_id).filter(Boolean))
-    );
-
-    let profileMap = new Map<string, Record<string, unknown>>();
-    if (sellerIds.length > 0) {
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, full_name, avatar_url, role, is_verified, created_at")
-        .in("id", sellerIds);
-
-      if (profilesData) {
-        for (const profile of profilesData) {
-          profileMap.set(profile.id, profile);
+    listings = await Promise.all(
+      rawListings.map(async (listing) => {
+        let sellerProfile: { full_name?: string | null; avatar_url?: string | null } | null = null;
+        if (listing.seller_id) {
+          try {
+            const { data } = await supabase
+              .from("profiles")
+              .select("full_name, avatar_url")
+              .eq("id", listing.seller_id)
+              .maybeSingle();
+            sellerProfile = data;
+          } catch {
+            sellerProfile = null;
+          }
         }
-      }
-    }
-
-    listings = rawListings.map((listing) => {
-      const sellerRef = listing.seller_id ? profileMap.get(listing.seller_id) : null;
-      return {
-        id: listing.id,
-        title: listing.title,
-        price_gmd: Number(listing.price_gmd),
-        images: listing.images ?? [],
-        created_at: listing.created_at,
-        category_name: getRelationName(listing.category) || "Uncategorized",
-        city_name: getRelationName(listing.city) || "Unknown",
-        seller_name:
-          typeof sellerRef?.full_name === "string" && sellerRef.full_name.trim()
-            ? sellerRef.full_name
-            : "Gambia Market seller",
-        seller_avatar_url:
-          typeof sellerRef?.avatar_url === "string" ? sellerRef.avatar_url : null,
-        seller_role:
-          typeof sellerRef?.role === "string" ? sellerRef.role : "user",
-        seller_is_verified: Boolean(sellerRef?.is_verified),
-      };
-    });
+        return {
+          id: listing.id,
+          title: listing.title,
+          price_gmd: Number(listing.price_gmd),
+          images: listing.images ?? [],
+          created_at: listing.created_at,
+          category_name: getRelationName(listing.category) || "Uncategorized",
+          city_name: getRelationName(listing.city) || "Unknown",
+          seller_name: sellerProfile?.full_name || "Gambia Market seller",
+          seller_avatar_url: sellerProfile?.avatar_url || null,
+        };
+      })
+    );
     categories = categoriesResult.data ?? [];
     cities = citiesResult.data ?? [];
   } catch (error) {
