@@ -20,11 +20,16 @@ async function ProfileContent() {
   }
   if (!user) redirect("/login?next=/profile");
 
-  const [profileResult, reportsResult, listingsResult, receiptsResult] = await Promise.all([
+  const [profileResult, roleResult, reportsResult, listingsResult, receiptsResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name,phone,locale,status,is_verified,created_at")
+      .select("full_name,phone,locale,status,is_verified,avatar_url,created_at")
       .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
       .maybeSingle(),
     supabase
       .from("listing_reports")
@@ -48,6 +53,7 @@ async function ProfileContent() {
   }
 
   const profile = profileResult.data;
+  const userRole = roleResult.data?.role ?? "user";
   const reports = reportsResult.data ?? [];
   const rawListings = listingsResult.data ?? [];
   const rawReceipts = receiptsResult.data ?? [];
@@ -270,6 +276,9 @@ async function ProfileContent() {
           userId={user.id}
           initialFullName={profile?.full_name ?? ""}
           initialLocale={locale}
+          initialAvatarUrl={(profile as any)?.avatar_url ?? null}
+          role={userRole}
+          isVerified={Boolean(profile?.is_verified)}
         />
 
         <form action="/auth/sign-out" method="post" className="sign-out-form">

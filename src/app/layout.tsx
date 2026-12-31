@@ -8,6 +8,7 @@ import { getCurrentLocale } from "@/lib/locale";
 import { translate } from "@/lib/translations";
 import UiTranslator from "./UiTranslator";
 import LanguageToggle from "./LanguageToggle";
+import { UserAvatar, AdminBadge, VerifiedSellerBadge } from "@/components/UserBadgesAndAvatar";
 
 export const metadata: Metadata = {
   title: "Gambia Market",
@@ -23,14 +24,23 @@ async function SiteHeader() {
   } = await supabase.auth.getUser();
 
   let isAdmin = false;
+  let userProfile: { full_name?: string | null; avatar_url?: string | null; is_verified?: boolean } | null = null;
 
   if (user) {
-    const { data: role } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const [{ data: role }, { data: profile }] = await Promise.all([
+      supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("full_name,avatar_url,is_verified")
+        .eq("id", user.id)
+        .maybeSingle(),
+    ]);
     isAdmin = role?.role === "admin";
+    userProfile = profile;
   }
 
   const isArabic = locale === "ar";
