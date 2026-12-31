@@ -511,13 +511,11 @@ export default function AdminDashboard({
 
                 return (
                   <article className="admin-card" key={receipt.id}>
-                    <div
-                      style={{ position: "relative", cursor: "pointer" }}
-                      onClick={() => {
-                        setSelectedReceiptUrl(receipt.receipt_url);
-                        setSelectedReceiptAlt(`Receipt from ${receipt.seller_name}`);
-                        setReceiptZoom(1);
-                      }}
+                    <a
+                      href={receipt.receipt_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ position: "relative", cursor: "pointer", display: "block", textDecoration: "none" }}
                       title={locale === "ar" ? "عرض الإيصال بالحجم الكامل" : "View Full Receipt"}
                     >
                       <Image
@@ -544,7 +542,7 @@ export default function AdminDashboard({
                       >
                         {locale === "ar" ? "تكبير الإيصال" : "View Full Receipt"}
                       </div>
-                    </div>
+                    </a>
                     <div>
                       <p className="admin-status">{receipt.status}</p>
                       <div style={{ margin: "8px 0" }}>
